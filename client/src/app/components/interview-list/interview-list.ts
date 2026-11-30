@@ -243,10 +243,10 @@ export class InterviewListComponent implements OnInit {
       candidateName: this.quickCandidateName.trim(),
       candidateEmail: this.quickCandidateEmail.trim(),
       position: this.quickPosition,
-      platform: this.quickPlatform,
+      platform: 'In-Person',
       interviewDate: this.quickDate,
       interviewTime: this.quickTime,
-      duration: this.quickDuration,
+      duration: '',
       notes: this.quickNotes.trim() || null
     };
 

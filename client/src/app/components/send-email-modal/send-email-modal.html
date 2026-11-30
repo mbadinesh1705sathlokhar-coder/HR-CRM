@@ -14,6 +14,17 @@
 
     <div class="modal-body">
 
+      <!-- Interview Scheduled Context Banner -->
+      @if (scheduledInterview) {
+        <div class="schedule-context-banner">
+          <i class="bi bi-calendar2-check-fill"></i>
+          <div>
+            <strong>Interview Confirmed on Calendar:</strong>
+            <span> {{ scheduledInterview.interviewDate }} at {{ scheduledInterview.interviewTime }}</span>
+          </div>
+        </div>
+      }
+
       <!-- Candidate Recipient Banner -->
       <div class="recipient-badge">
         <div class="recipient-avatar">
@@ -30,13 +41,28 @@
         </div>
       </div>
 
+      <!-- To (Recipient Email) - Editable Format -->
+      <div class="form-group">
+        <label class="form-label" for="toEmail">
+          <i class="bi bi-envelope-at"></i> To (Recipient Email) <span class="required">*</span>
+        </label>
+        <input
+          id="toEmail"
+          type="email"
+          class="form-control"
+          placeholder="candidate@example.com"
+          [(ngModel)]="recipientEmail"
+          required
+        />
+      </div>
+
       <!-- Template Selector -->
       <div class="form-group template-picker-box">
         <div class="picker-header">
           <label class="form-label" for="templateSelect">
             <i class="bi bi-file-earmark-richtext"></i> Select Email Template:
           </label>
-          @if (selectedTemplate && selectedTemplate.position.toLowerCase() === candidate.jobPosition.toLowerCase()) {
+          @if (isPositionMatched && candidate) {
             <span class="badge-matched">
               <i class="bi bi-magic"></i> Auto-matched for {{ candidate.jobPosition }}
             </span>
@@ -51,7 +77,7 @@
         } @else if (templates.length === 0) {
           <div class="no-templates-alert">
             <i class="bi bi-info-circle"></i>
-            <span>No templates found. Go to the <strong>Templates</strong> section to create position templates (Telecaller, Site Engineer, etc.)</span>
+            <span>No custom templates found. A default invitation draft tailored for <strong>{{ candidate.jobPosition }}</strong> has been prepared below.</span>
           </div>
         } @else {
           <select
@@ -83,13 +109,13 @@
       <!-- Email Subject -->
       <div class="form-group">
         <label class="form-label" for="emailSubject">
-          Subject Line <span class="required">*</span>
+          <i class="bi bi-chat-left-quote"></i> Subject <span class="required">*</span>
         </label>
         <input
           id="emailSubject"
           type="text"
           class="form-control"
-          placeholder="e.g. Interview Opportunity for Telecaller Role"
+          placeholder="e.g. Interview Opportunity for {{ candidate.jobPosition }} Role"
           [(ngModel)]="emailSubject"
         />
       </div>
@@ -98,15 +124,15 @@
       <div class="form-group">
         <div class="content-label-row">
           <label class="form-label" for="emailContent">
-            Email Content / Description <span class="required">*</span>
+            <i class="bi bi-file-text"></i> Description / Email Content <span class="required">*</span>
           </label>
-          <span class="token-hint">Tokens: {{ '{{candidateName}}' }}, {{ '{{position}}' }}</span>
+          <span class="token-hint">Tokens: {{ '{{candidateName}}' }}, {{ '{{position}}' }}, {{ '{{interviewDate}}' }}, {{ '{{interviewTime}}' }}</span>
         </div>
         <textarea
           id="emailContent"
-          rows="6"
+          rows="8"
           class="form-control message-textarea"
-          placeholder="Write your email message here..."
+          placeholder="Write your email description / content here..."
           [(ngModel)]="emailContent">
         </textarea>
       </div>

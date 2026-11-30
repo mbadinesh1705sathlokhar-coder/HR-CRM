@@ -37,6 +37,12 @@ export class CandidateService {
       if (params.sort) {
         httpParams = httpParams.set('sort', params.sort);
       }
+      if (params.startDate) {
+        httpParams = httpParams.set('startDate', params.startDate);
+      }
+      if (params.endDate) {
+        httpParams = httpParams.set('endDate', params.endDate);
+      }
     }
 
     return this.http.get<CandidateListResponse>(this.baseUrl, { params: httpParams }).pipe(

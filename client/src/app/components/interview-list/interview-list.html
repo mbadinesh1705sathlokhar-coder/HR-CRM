@@ -1,10 +1,10 @@
-<div class="crm-shell">
+<div class="crm-shell calendar-shell">
   
   <!-- Left Navigation Sidebar -->
   <app-sidebar></app-sidebar>
 
   <!-- Right Content View -->
-  <div class="shell-content">
+  <div class="shell-content calendar-content">
     
     <!-- Microsoft Teams / Outlook Style Calendar Toolbar (As shown in screenshot) -->
     <header class="calendar-top-bar">
@@ -117,16 +117,9 @@
                           
                           <div class="event-time-bar">
                             <span class="event-icon">
-                              @if (inv.platform === 'Microsoft Teams') {
-                                <i class="bi bi-microsoft"></i>
-                              } @else if (inv.platform === 'Google Meet') {
-                                <i class="bi bi-camera-video-fill"></i>
-                              } @else {
-                                <i class="bi bi-camera-reels-fill"></i>
-                              }
+                              <i class="bi bi-clock-fill"></i>
                             </span>
                             <span class="event-time">{{ inv.interviewTime }}</span>
-                            <span class="event-duration">({{ inv.duration }})</span>
                           </div>
 
                           <div class="event-title">{{ inv.candidateName }}</div>
@@ -189,19 +182,10 @@
     <div class="modal-backdrop">
       <div class="modal-container event-dialog" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
         
-        <div class="modal-header" [ngClass]="{
-          'header-teams': selectedInterview.platform === 'Microsoft Teams',
-          'header-meet': selectedInterview.platform === 'Google Meet',
-          'header-zoom': selectedInterview.platform === 'Zoom'
-        }">
+        <div class="modal-header">
           <div class="modal-title">
-            @if (selectedInterview.platform === 'Microsoft Teams') {
-              <i class="bi bi-microsoft"></i> Microsoft Teams Meeting
-            } @else if (selectedInterview.platform === 'Google Meet') {
-              <i class="bi bi-camera-video-fill"></i> Google Meet Video Call
-            } @else {
-              <i class="bi bi-camera-reels-fill"></i> Zoom Meeting
-            }
+            <i class="bi bi-calendar2-check-fill text-primary"></i>
+            <span>Interview Details</span>
           </div>
           <button type="button" class="modal-close-btn" (click)="showEventModal = false" aria-label="Close" title="Close modal">
             ✕
@@ -234,7 +218,7 @@
               <i class="bi bi-clock"></i>
               <div>
                 <span class="timing-lbl">Time</span>
-                <strong>{{ selectedInterview.interviewTime }} ({{ selectedInterview.duration }})</strong>
+                <strong>{{ selectedInterview.interviewTime }}</strong>
               </div>
             </div>
             <div class="timing-box">
@@ -253,24 +237,6 @@
             <div class="event-notes-card">
               <span class="notes-lbl"><i class="bi bi-card-text"></i> Interview Agenda / Notes:</span>
               <p class="notes-val">{{ selectedInterview.notes }}</p>
-            </div>
-          }
-
-          <!-- Direct Join Button -->
-          @if (selectedInterview.meetingLink) {
-            <div class="join-cta-wrap">
-              <a 
-                [href]="selectedInterview.meetingLink" 
-                target="_blank" 
-                rel="noopener noreferrer" 
-                class="btn btn-join-direct"
-                [ngClass]="{
-                  'btn-teams': selectedInterview.platform === 'Microsoft Teams',
-                  'btn-meet': selectedInterview.platform === 'Google Meet',
-                  'btn-zoom': selectedInterview.platform === 'Zoom'
-                }">
-                <i class="bi bi-box-arrow-up-right"></i> Join {{ selectedInterview.platform }} Now
-              </a>
             </div>
           }
         </div>
@@ -331,26 +297,6 @@
             <div class="form-group">
               <label class="form-label" for="qPos">Job Position <span class="required">*</span></label>
               <input id="qPos" type="text" class="form-control" [(ngModel)]="quickPosition" placeholder="e.g. Telecaller, Developer" />
-            </div>
-          </div>
-
-          <div class="grid-2">
-            <div class="form-group">
-              <label class="form-label" for="qApp">Meeting App</label>
-              <select id="qApp" class="form-select" [(ngModel)]="quickPlatform">
-                <option value="Microsoft Teams">Microsoft Teams</option>
-                <option value="Google Meet">Google Meet</option>
-                <option value="Zoom">Zoom</option>
-              </select>
-            </div>
-
-            <div class="form-group">
-              <label class="form-label" for="qDur">Duration</label>
-              <select id="qDur" class="form-select" [(ngModel)]="quickDuration">
-                <option value="30 mins">30 mins</option>
-                <option value="45 mins">45 mins</option>
-                <option value="60 mins">60 mins</option>
-              </select>
             </div>
           </div>
 

@@ -57,6 +57,8 @@ export class CandidateListComponent implements OnInit {
   searchQuery = '';
   selectedStatus: CandidateStatus | 'ALL' = 'ALL';
   selectedSort: 'newest' | 'oldest' | 'experience_high' | 'experience_low' = 'newest';
+  startDate = '';
+  endDate = '';
 
   // Pipeline Stats
   stats: PipelineStats = {
@@ -112,7 +114,9 @@ export class CandidateListComponent implements OnInit {
       limit: this.pageSize,
       search: this.searchQuery,
       status: this.selectedStatus === 'ALL' ? undefined : this.selectedStatus,
-      sort: this.selectedSort
+      sort: this.selectedSort,
+      startDate: this.startDate || undefined,
+      endDate: this.endDate || undefined
     }).subscribe({
       next: (res) => {
         this.isLoading = false;
@@ -179,6 +183,27 @@ export class CandidateListComponent implements OnInit {
     this.loadCandidates();
   }
 
+  onDateRangeChange(): void {
+    this.currentPage = 1;
+    this.loadCandidates();
+  }
+
+  clearDateRange(): void {
+    this.startDate = '';
+    this.endDate = '';
+    this.currentPage = 1;
+    this.loadCandidates();
+  }
+
+  toggleDateSort(): void {
+    if (this.selectedSort === 'newest') {
+      this.selectedSort = 'oldest';
+    } else {
+      this.selectedSort = 'newest';
+    }
+    this.onSortChange();
+  }
+
   onPageSizeChange(): void {
     this.pageSize = Number(this.pageSize);
     this.currentPage = 1;
@@ -241,16 +266,21 @@ export class CandidateListComponent implements OnInit {
   }
 
   onInterviewScheduled(interview: any): void {
+    const scheduledCandidate = this.interviewCandidate || (interview?.candidateId ? this.candidates.find(c => c.id === interview.candidateId) : null);
     this.showScheduleModal = false;
     this.interviewCandidate = null;
     this.latestScheduledInterview = interview;
     
-    // Per requirement: Open Calendar popup immediately after scheduling!
-    this.showCalendarModal = true;
-    
     this.loadCandidates();
     this.loadStats();
     this.loadInterviews();
+
+    // Automatically open Send Email modal with candidate & scheduled interview details
+    if (scheduledCandidate) {
+      this.emailCandidate = scheduledCandidate;
+      this.showEmailModal = true;
+    }
+    
     this.cdr.markForCheck();
   }
 
@@ -384,7 +414,7 @@ export class CandidateListComponent implements OnInit {
 
         const rows = list.map(c => {
           const inv = this.getCandidateInterview(c.id);
-          const schedStr = inv ? `${inv.interviewDate} ${inv.interviewTime} (${inv.platform})` : 'None';
+          const schedStr = inv ? `${inv.interviewDate} at ${inv.interviewTime}` : 'None';
           const hasResume = c.resumeData ? 'Yes' : 'No';
 
           return [
@@ -447,8 +477,9 @@ export class CandidateListComponent implements OnInit {
 
         const rowsHtml = list.map((c, idx) => {
           const inv = this.getCandidateInterview(c.id);
-          const sched = inv ? `📅 ${inv.interviewDate} at ${inv.interviewTime} (${inv.platform})` : '—';
+          const sched = inv ? `📅 ${inv.interviewDate} at ${inv.interviewTime}` : '—';
           const resumeBadge = c.resumeData ? '<span style="color:#16a34a; font-weight:700;">✓ Uploaded</span>' : '<span style="color:#94a3b8;">None</span>';
+          const createdStr = c.createdAt ? new Date(c.createdAt).toLocaleDateString() : '—';
           return `
             <tr>
               <td style="text-align: center; color: #64748b;">${idx + 1}</td>
@@ -459,6 +490,7 @@ export class CandidateListComponent implements OnInit {
               <td style="font-size: 11px; max-width: 180px;">${c.skills || '—'}</td>
               <td><span class="badge status-${(c.status || '').toLowerCase()}">${c.status}</span></td>
               <td style="font-size: 11px;">${sched}</td>
+              <td style="font-size: 11px;">${createdStr}</td>
               <td style="text-align: center; font-size: 11px;">${resumeBadge}</td>
             </tr>
           `;
@@ -527,6 +559,7 @@ export class CandidateListComponent implements OnInit {
                   <th>Key Skills</th>
                   <th>Pipeline Status</th>
                   <th>Interview Schedule</th>
+                  <th>Created Date</th>
                   <th style="text-align: center;">Resume</th>
                 </tr>
               </thead>

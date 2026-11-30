@@ -1,12 +1,16 @@
 .app-sidebar {
   width: 240px;
-  min-height: 100vh;
+  height: 100vh;
+  position: sticky;
+  top: 0;
+  overflow-y: auto;
   background-color: #ffffff;
   border-right: 1px solid var(--border-light);
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
   box-shadow: var(--shadow-xs);
+  z-index: 90;
 }
 
 .sidebar-brand {

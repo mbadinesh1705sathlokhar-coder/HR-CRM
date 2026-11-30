@@ -51,11 +51,6 @@
         }
       </div>
 
-      <button type="button" class="btn btn-secondary btn-sm" (click)="loadCandidates(); loadStats(); loadInterviews()" title="Refresh data">
-        <i class="bi bi-arrow-clockwise"></i>
-        <span>Refresh</span>
-      </button>
-
       <button type="button" class="btn btn-primary" (click)="openAddModal()">
         <i class="bi bi-person-plus-fill"></i>
         <span>Add Candidate</span>
@@ -183,6 +178,37 @@
 
       <div class="toolbar-right">
         
+        <!-- Date to Date Filter -->
+        <div class="filter-item date-range-filter">
+          <label class="filter-label"><i class="bi bi-calendar-range"></i> Date:</label>
+          <div class="date-inputs-group">
+            <input 
+              type="date" 
+              class="form-control date-input" 
+              [(ngModel)]="startDate" 
+              (change)="onDateRangeChange()" 
+              title="From Date"
+            />
+            <span class="date-separator">to</span>
+            <input 
+              type="date" 
+              class="form-control date-input" 
+              [(ngModel)]="endDate" 
+              (change)="onDateRangeChange()" 
+              title="To Date"
+            />
+            @if (startDate || endDate) {
+              <button 
+                type="button" 
+                class="btn-clear-date" 
+                (click)="clearDateRange()" 
+                title="Clear date range filter">
+                <i class="bi bi-x-circle-fill"></i>
+              </button>
+            }
+          </div>
+        </div>
+
         <!-- Status Dropdown -->
         <div class="filter-item">
           <label class="filter-label">Status:</label>
@@ -264,15 +290,15 @@
         </div>
         <h3>No Candidates Found</h3>
         <p>
-          @if (searchQuery || selectedStatus !== 'ALL') {
-            No candidates matched your search criteria. Try modifying or clearing your filters.
+          @if (searchQuery || selectedStatus !== 'ALL' || startDate || endDate) {
+            No candidates matched your filter criteria. Try modifying or clearing your date/search filters.
           } @else {
             Your candidate pipeline is currently empty. Start by adding your first applicant!
           }
         </p>
         <div class="empty-actions">
-          @if (searchQuery || selectedStatus !== 'ALL') {
-            <button type="button" class="btn btn-secondary" (click)="clearSearch(); filterByStatus('ALL')">
+          @if (searchQuery || selectedStatus !== 'ALL' || startDate || endDate) {
+            <button type="button" class="btn btn-secondary" (click)="clearSearch(); filterByStatus('ALL'); clearDateRange()">
               <i class="bi bi-x-circle"></i> Clear Filters
             </button>
           }
@@ -296,6 +322,12 @@
               <th>Key Skills</th>
               <th>Pipeline Status</th>
               <th>Interview Schedule</th>
+              <th class="th-sortable" (click)="toggleDateSort()" title="Click to sort by Date Created">
+                <div class="th-sort-wrap">
+                  <span>Created Date</span>
+                  <i class="bi" [ngClass]="selectedSort === 'newest' ? 'bi-sort-down text-primary' : (selectedSort === 'oldest' ? 'bi-sort-up text-primary' : 'bi-arrow-down-up text-muted')"></i>
+                </div>
+              </th>
               <th>Resume</th>
               <th class="text-right">Actions</th>
             </tr>
@@ -382,22 +414,29 @@
                 <!-- Interview Schedule: Displayed next to Pipeline Status as requested -->
                 <td (click)="$event.stopPropagation()">
                   @if (getCandidateInterview(candidate.id)) {
-                    <div class="sched-badge-wrap" (click)="openCalendarModal(getCandidateInterview(candidate.id))" title="Click to open on Calendar">
+                    <div class="sched-badge-wrap" routerLink="/interviews" title="View on Calendar">
                       <span class="badge badge-interview-sched">
                         <i class="bi bi-calendar2-check-fill"></i>
                         {{ getCandidateInterview(candidate.id)?.interviewDate }}
                       </span>
-                      <span class="badge-app-tag" [ngClass]="{
-                        'tag-teams': getCandidateInterview(candidate.id)?.platform === 'Microsoft Teams',
-                        'tag-meet': getCandidateInterview(candidate.id)?.platform === 'Google Meet',
-                        'tag-zoom': getCandidateInterview(candidate.id)?.platform === 'Zoom'
-                      }">
-                        {{ getCandidateInterview(candidate.id)?.interviewTime }} ({{ getCandidateInterview(candidate.id)?.platform }})
+                      <span class="badge-time-tag">
+                        <i class="bi bi-clock"></i> {{ getCandidateInterview(candidate.id)?.interviewTime }}
                       </span>
                     </div>
                   } @else {
                     <span class="no-sched-text">—</span>
                   }
+                </td>
+
+                <!-- Created Date Column -->
+                <td>
+                  <div class="cell-created-date">
+                    <span class="date-primary">
+                      <i class="bi bi-calendar3"></i>
+                      {{ candidate.createdAt | date:'dd MMM yyyy' }}
+                    </span>
+                    <span class="date-secondary">{{ candidate.createdAt | date:'hh:mm a' }}</span>
+                  </div>
                 </td>
 
                 <!-- Resume Column -->
@@ -479,13 +518,10 @@
 
             <!-- Interview Schedule in Card View -->
             @if (getCandidateInterview(candidate.id)) {
-              <div class="card-sched-row" (click)="openCalendarModal(getCandidateInterview(candidate.id)); $event.stopPropagation()" title="View on Calendar">
+              <div class="card-sched-row" routerLink="/interviews" title="View on Calendar">
                 <span class="badge badge-interview-sched">
                   <i class="bi bi-calendar2-check-fill"></i>
                   {{ getCandidateInterview(candidate.id)?.interviewDate }} at {{ getCandidateInterview(candidate.id)?.interviewTime }}
-                </span>
-                <span class="badge-app-tag tag-teams">
-                  {{ getCandidateInterview(candidate.id)?.platform }}
                 </span>
               </div>
             }
@@ -515,8 +551,8 @@
             }
 
             <div class="card-footer">
-              <span class="card-date">
-                <i class="bi bi-calendar3"></i> Added: {{ candidate.createdAt | date:'mediumDate' }}
+              <span class="card-date" title="Candidate Created Date">
+                <i class="bi bi-calendar3"></i> Created: {{ candidate.createdAt | date:'dd MMM yyyy, hh:mm a' }}
               </span>
               <div class="card-footer-btns">
                 @if (candidate.resumeData) {
@@ -605,100 +641,18 @@
   @if (showEmailModal && emailCandidate) {
     <app-send-email-modal
       [candidate]="emailCandidate"
+      [scheduledInterview]="latestScheduledInterview"
       (close)="showEmailModal = false">
     </app-send-email-modal>
   }
 
-  <!-- Schedule Interview Modal (Microsoft Teams & Google Meet) -->
+  <!-- Schedule Interview Modal -->
   @if (showScheduleModal && interviewCandidate) {
     <app-schedule-interview-modal
       [candidate]="interviewCandidate"
       (close)="showScheduleModal = false"
       (scheduled)="onInterviewScheduled($event)">
     </app-schedule-interview-modal>
-  }
-
-  <!-- Calendar Popup Modal (Triggered automatically after interview is scheduled) -->
-  @if (showCalendarModal) {
-    <div class="modal-backdrop">
-      <div class="modal-container cal-popup-container" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
-        
-        <div class="modal-header">
-          <div class="modal-title">
-            <i class="bi bi-calendar2-check-fill text-primary"></i>
-            <span>Interview Scheduled on Calendar!</span>
-          </div>
-          <!-- Highly visible red circular close button -->
-          <button type="button" class="modal-close-btn" (click)="showCalendarModal = false" aria-label="Close" title="Close modal">
-            ✕
-          </button>
-        </div>
-
-        <div class="modal-body">
-          @if (latestScheduledInterview) {
-            <div class="popup-meeting-card" [ngClass]="{
-              'card-teams': latestScheduledInterview.platform === 'Microsoft Teams',
-              'card-meet': latestScheduledInterview.platform === 'Google Meet',
-              'card-zoom': latestScheduledInterview.platform === 'Zoom'
-            }">
-              <div class="popup-meeting-top">
-                <span class="meeting-platform-badge">
-                  @if (latestScheduledInterview.platform === 'Microsoft Teams') {
-                    <i class="bi bi-microsoft"></i> Microsoft Teams
-                  } @else if (latestScheduledInterview.platform === 'Google Meet') {
-                    <i class="bi bi-camera-video-fill"></i> Google Meet
-                  } @else {
-                    <i class="bi bi-camera-reels-fill"></i> Zoom
-                  }
-                </span>
-                <span class="badge badge-success">Confirmed</span>
-              </div>
-
-              <h3 class="popup-cand-name">{{ latestScheduledInterview.candidateName }}</h3>
-              <p class="popup-cand-role">{{ latestScheduledInterview.position }} &bull; {{ latestScheduledInterview.candidateEmail }}</p>
-
-              <div class="popup-time-banner">
-                <div class="time-stat">
-                  <i class="bi bi-calendar3"></i>
-                  <span>{{ latestScheduledInterview.interviewDate }}</span>
-                </div>
-                <div class="time-stat">
-                  <i class="bi bi-clock"></i>
-                  <span>{{ latestScheduledInterview.interviewTime }} ({{ latestScheduledInterview.duration }})</span>
-                </div>
-              </div>
-
-              @if (latestScheduledInterview.meetingLink) {
-                <div class="popup-join-action">
-                  <a [href]="latestScheduledInterview.meetingLink" target="_blank" rel="noopener noreferrer" class="btn btn-join-direct" [ngClass]="{
-                    'btn-teams': latestScheduledInterview.platform === 'Microsoft Teams',
-                    'btn-meet': latestScheduledInterview.platform === 'Google Meet',
-                    'btn-zoom': latestScheduledInterview.platform === 'Zoom'
-                  }">
-                    <i class="bi bi-box-arrow-up-right"></i> Open {{ latestScheduledInterview.platform }} Meeting
-                  </a>
-                </div>
-              }
-            </div>
-          }
-
-          <div class="calendar-preview-note">
-            <i class="bi bi-info-circle-fill text-primary"></i>
-            <span>This interview has been added to your Microsoft Teams/Meet schedule. You can manage and view all interviews on the <strong>Interviews</strong> tab.</span>
-          </div>
-        </div>
-
-        <div class="modal-footer">
-          <button type="button" class="btn btn-tomato btn-cancel" (click)="showCalendarModal = false">
-            Close
-          </button>
-          <a routerLink="/interviews" (click)="showCalendarModal = false" class="btn btn-primary">
-            <i class="bi bi-calendar3"></i> View Full Calendar
-          </a>
-        </div>
-
-      </div>
-    </div>
   }
 
   <!-- Delete Confirmation Modal (Tomato Color) -->

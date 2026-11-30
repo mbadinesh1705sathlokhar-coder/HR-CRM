@@ -2,14 +2,14 @@
    RecruitPro HR CRM - Microsoft Teams / Outlook Style Calendar
    ========================================================================== */
 
-.crm-shell {
+.crm-shell.calendar-shell {
   display: flex;
   height: 100vh;
   background-color: #ffffff;
   overflow: hidden;
 }
 
-.shell-content {
+.shell-content.calendar-content {
   flex: 1;
   display: flex;
   flex-direction: column;

@@ -36,6 +36,8 @@ export interface CandidateQueryParams {
   search?: string;
   status?: CandidateStatus | string;
   sort?: 'newest' | 'oldest' | 'experience_high' | 'experience_low';
+  startDate?: string;
+  endDate?: string;
 }
 
 export interface PipelineStats {

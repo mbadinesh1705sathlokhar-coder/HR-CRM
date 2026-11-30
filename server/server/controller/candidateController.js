@@ -38,6 +38,8 @@ const getAllCandidates = async(req,res,next)=>{
         const search = req.query.search;
         const status = req.query.status;
         const sort = req.query.sort;
+        const startDate = req.query.startDate;
+        const endDate = req.query.endDate;
 
         let order = [['createdAt', 'DESC']];
         if(sort === 'newest'){
@@ -65,6 +67,18 @@ const getAllCandidates = async(req,res,next)=>{
 
         if(status){
             whereCondition.status = status;
+        }
+
+        if (startDate || endDate) {
+            whereCondition.createdAt = {};
+            if (startDate) {
+                const sDate = startDate.includes('T') ? new Date(startDate) : new Date(`${startDate}T00:00:00`);
+                whereCondition.createdAt[Op.gte] = sDate;
+            }
+            if (endDate) {
+                const eDate = endDate.includes('T') ? new Date(endDate) : new Date(`${endDate}T23:59:59.999`);
+                whereCondition.createdAt[Op.lte] = eDate;
+            }
         }
         const totalCandidates = await Candidate.count({where: whereCondition});
 
