@@ -214,7 +214,34 @@
 
 /* Modal Styling */
 .template-modal {
-  max-width: 660px;
+  max-width: 680px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.template-modal .modal-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.template-modal .modal-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1.5rem;
+}
+
+.template-modal .modal-footer {
+  flex-shrink: 0;
+  background: #f8fafc;
+  border-top: 1px solid var(--border-light);
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
 }
 
 .image-uploader-box {

@@ -57,16 +57,30 @@ const scheduleInterview = async (req, res) => {
             });
         }
 
+        // Generate meeting link if not provided
+        let generatedLink = meetingLink;
+        if (!generatedLink || generatedLink.trim() === '') {
+            const code = Math.random().toString(36).substring(2, 6) + '-' + Math.random().toString(36).substring(2, 6);
+            if (platform === 'Google Meet') {
+                generatedLink = `https://meet.google.com/${code}`;
+            } else if (platform === 'Zoom') {
+                generatedLink = `https://zoom.us/j/${Math.floor(1000000000 + Math.random() * 9000000000)}`;
+            } else {
+                // Default Microsoft Teams
+                generatedLink = `https://teams.microsoft.com/l/meetup-join/recruitpro-${code}`;
+            }
+        }
+
         const newInterview = await Interview.create({
             candidateId: candidateId || null,
             candidateName: candidateName.trim(),
             candidateEmail: candidateEmail.trim(),
             position: position ? position.trim() : 'Candidate',
-            platform: platform || 'In-Person',
-            meetingLink: meetingLink ? meetingLink.trim() : null,
+            platform: platform || 'Microsoft Teams',
+            meetingLink: generatedLink,
             interviewDate,
             interviewTime,
-            duration: duration || null,
+            duration: duration || '45 mins',
             notes: notes ? notes.trim() : null,
             status: 'Scheduled'
         });
@@ -85,7 +99,7 @@ const scheduleInterview = async (req, res) => {
 
         return res.status(201).json({
             success: true,
-            message: `Interview scheduled with ${candidateName} on ${interviewDate} at ${interviewTime}!`,
+            message: `Interview scheduled with ${candidateName} via ${newInterview.platform}!`,
             data: newInterview
         });
     } catch (error) {
