@@ -146,21 +146,51 @@ export class TemplateListComponent implements OnInit {
     if (input.files && input.files[0]) {
       const file = input.files[0];
 
-      if (file.size > 8 * 1024 * 1024) {
-        this.toast.error('Image size must be less than 8MB.');
+      if (file.size > 12 * 1024 * 1024) {
+        this.toast.error('Image size must be less than 12MB.');
         return;
       }
 
       const reader = new FileReader();
       reader.onload = (e) => {
-        const base64 = e.target?.result as string;
-        this.uploadedImageBase64 = base64;
-        this.templateForm.patchValue({ imageUrl: base64 });
-        this.toast.success(`Banner image "${file.name}" loaded successfully!`);
-        this.cdr.markForCheck();
+        const rawBase64 = e.target?.result as string;
+        // Optimize banner resolution (max width 900px, 85% quality) for lightweight, crisp email rendering
+        this.compressImage(rawBase64, 900, 0.85, (compressed) => {
+          this.uploadedImageBase64 = compressed;
+          this.templateForm.patchValue({ imageUrl: compressed });
+          this.toast.success(`Banner image "${file.name}" loaded successfully!`);
+          this.cdr.markForCheck();
+        });
       };
       reader.readAsDataURL(file);
     }
+  }
+
+  private compressImage(dataUrl: string, maxWidth: number, quality: number, callback: (result: string) => void): void {
+    const img = new Image();
+    img.onload = () => {
+      let width = img.width;
+      let height = img.height;
+
+      if (width > maxWidth) {
+        height = Math.round((height * maxWidth) / width);
+        width = maxWidth;
+      }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.drawImage(img, 0, 0, width, height);
+        const compressed = canvas.toDataURL('image/jpeg', quality);
+        callback(compressed);
+      } else {
+        callback(dataUrl);
+      }
+    };
+    img.onerror = () => callback(dataUrl);
+    img.src = dataUrl;
   }
 
   removeImage(): void {

@@ -126,15 +126,44 @@ const sendCandidateEmail = async (req, res, next) => {
             return res.status(400).json({ success: false, message: 'Email content is required' });
         }
 
+        // Resolve image source and build inline attachments
+        // Gmail clips emails whose HTML exceeds 102KB and blocks raw data:image in img tags.
+        // Converting base64 to CID (Content-ID) inline attachments keeps HTML under 2KB and renders perfectly.
+        const attachments = [];
+        let imageSrc = imageUrl;
+
+        if (imageUrl && typeof imageUrl === 'string') {
+            if (imageUrl.startsWith('data:image/')) {
+                const matches = imageUrl.match(/^data:([A-Za-z-+\/]+);base64,(.+)$/);
+                if (matches && matches.length === 3) {
+                    const contentType = matches[1];
+                    const base64Data = matches[2];
+                    const extMatch = contentType.match(/\/([a-zA-Z0-9]+)/);
+                    const extension = extMatch ? extMatch[1] : 'png';
+                    const cid = `banner_${Date.now()}@recruitpro`;
+
+                    attachments.push({
+                        filename: `banner.${extension}`,
+                        content: Buffer.from(base64Data, 'base64'),
+                        contentType: contentType,
+                        cid: cid,
+                        contentDisposition: 'inline'
+                    });
+
+                    imageSrc = `cid:${cid}`;
+                }
+            }
+        }
+
         // Build HTML email layout with header banner if image provided
         let htmlBody = `
             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; color: #1e293b;">
         `;
 
-        if (imageUrl) {
+        if (imageSrc) {
             htmlBody += `
                 <div style="width: 100%; max-height: 240px; overflow: hidden; background-color: #f1f5f9; text-align: center;">
-                    <img src="${imageUrl}" alt="${position || 'Recruitment'}" style="width: 100%; height: auto; max-height: 240px; object-fit: cover; display: block;" />
+                    <img src="${imageSrc}" alt="${position || 'Recruitment'}" style="width: 100%; height: auto; max-height: 240px; object-fit: cover; display: block;" />
                 </div>
             `;
         }
@@ -169,7 +198,8 @@ const sendCandidateEmail = async (req, res, next) => {
                     from: `"RecruitPro HR" <${emailUser}>`,
                     to: toEmail,
                     subject: subject,
-                    html: htmlBody
+                    html: htmlBody,
+                    attachments: attachments
                 });
 
                 console.log(`[EMAIL DISPATCHED] Real email sent to ${toEmail}`);
