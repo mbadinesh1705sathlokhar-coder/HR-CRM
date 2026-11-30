@@ -1,0 +1,48 @@
+export type CandidateStatus = 'Applied' | 'Screening' | 'Interview' | 'Selected' | 'Rejected' | string;
+
+export interface Candidate {
+  id?: number;
+  fullName: string;
+  email: string;
+  phone: string;
+  skills: string;
+  experience: number;
+  jobPosition: string;
+  status: CandidateStatus;
+  remarks?: string | null;
+  resumeData?: string | null;
+  resumeName?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CandidateListResponse {
+  success: boolean;
+  currentPage: number;
+  totalPages: number;
+  totalCandidates: number;
+  data: Candidate[];
+}
+
+export interface CandidateSingleResponse {
+  success: boolean;
+  data: Candidate;
+  message?: string;
+}
+
+export interface CandidateQueryParams {
+  page?: number;
+  limit?: number;
+  search?: string;
+  status?: CandidateStatus | string;
+  sort?: 'newest' | 'oldest' | 'experience_high' | 'experience_low';
+}
+
+export interface PipelineStats {
+  total: number;
+  applied: number;
+  screening: number;
+  interview: number;
+  selected: number;
+  rejected: number;
+}

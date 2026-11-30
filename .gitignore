@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Environment Variables & Secrets
+.env
+**/.env
+.env.*
+!.env.example
+
+# Build outputs
+dist/
+**/dist/
+tmp/
+out-tsc/
+
+# Angular cache
+.angular/
+**/.angular/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Editor & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

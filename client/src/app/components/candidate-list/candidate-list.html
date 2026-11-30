@@ -1,0 +1,748 @@
+<div class="crm-shell">
+  
+  <!-- Left Navigation Sidebar -->
+  <app-sidebar></app-sidebar>
+
+  <!-- Main Shell Content -->
+  <div class="shell-content">
+    
+    <!-- Top Navigation Header -->
+    <header class="crm-navbar">
+    <div class="nav-brand">
+      <div class="brand-icon">
+        <i class="bi bi-people-fill"></i>
+      </div>
+      <div class="brand-text">
+        <span class="brand-title">RecruitPro</span>
+        <span class="brand-badge">HR CRM</span>
+      </div>
+    </div>
+
+    <div class="nav-actions">
+      <!-- Export Dropdown -->
+      <div class="export-dropdown-wrap">
+        <button 
+          type="button" 
+          class="btn btn-outline-primary btn-sm btn-export" 
+          (click)="showExportDropdown = !showExportDropdown"
+          [disabled]="isExporting">
+          <i class="bi bi-download"></i>
+          <span>{{ isExporting ? 'Exporting...' : 'Export' }}</span>
+          <i class="bi bi-chevron-down" style="font-size: 0.7rem;"></i>
+        </button>
+
+        @if (showExportDropdown) {
+          <div class="export-dropdown-menu" (click)="$event.stopPropagation()">
+            <button type="button" class="export-menu-item" (click)="exportToExcel()">
+              <i class="bi bi-file-earmark-excel-fill text-success export-item-icon"></i>
+              <div class="export-item-text">
+                <span class="export-item-title">Export to Excel</span>
+                <span class="export-item-desc">CSV spreadsheet (All candidates & stages)</span>
+              </div>
+            </button>
+            <button type="button" class="export-menu-item" (click)="exportToPDF()">
+              <i class="bi bi-file-earmark-pdf-fill text-danger export-item-icon"></i>
+              <div class="export-item-text">
+                <span class="export-item-title">Export to PDF</span>
+                <span class="export-item-desc">Printable dossier report with full details</span>
+              </div>
+            </button>
+          </div>
+        }
+      </div>
+
+      <button type="button" class="btn btn-secondary btn-sm" (click)="loadCandidates(); loadStats(); loadInterviews()" title="Refresh data">
+        <i class="bi bi-arrow-clockwise"></i>
+        <span>Refresh</span>
+      </button>
+
+      <button type="button" class="btn btn-primary" (click)="openAddModal()">
+        <i class="bi bi-person-plus-fill"></i>
+        <span>Add Candidate</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="crm-main">
+
+    <!-- Pipeline Metric Dashboard Cards -->
+    <section class="metrics-grid">
+      
+      <!-- All Candidates -->
+      <div 
+        class="metric-card" 
+        [class.active]="selectedStatus === 'ALL'" 
+        (click)="filterByStatus('ALL')">
+        <div class="metric-icon total-icon">
+          <i class="bi bi-person-vcard"></i>
+        </div>
+        <div class="metric-info">
+          <span class="metric-count">{{ stats.total }}</span>
+          <span class="metric-label">All Candidates</span>
+        </div>
+      </div>
+
+      <!-- Applied -->
+      <div 
+        class="metric-card" 
+        [class.active]="selectedStatus === 'Applied'" 
+        (click)="filterByStatus('Applied')">
+        <div class="metric-icon applied-icon">
+          <i class="bi bi-inbox-fill"></i>
+        </div>
+        <div class="metric-info">
+          <span class="metric-count">{{ stats.applied }}</span>
+          <span class="metric-label">Applied</span>
+        </div>
+      </div>
+
+      <!-- Screening -->
+      <div 
+        class="metric-card" 
+        [class.active]="selectedStatus === 'Screening'" 
+        (click)="filterByStatus('Screening')">
+        <div class="metric-icon screening-icon">
+          <i class="bi bi-search"></i>
+        </div>
+        <div class="metric-info">
+          <span class="metric-count">{{ stats.screening }}</span>
+          <span class="metric-label">Screening</span>
+        </div>
+      </div>
+
+      <!-- Interview -->
+      <div 
+        class="metric-card" 
+        [class.active]="selectedStatus === 'Interview'" 
+        (click)="filterByStatus('Interview')">
+        <div class="metric-icon interview-icon">
+          <i class="bi bi-calendar-event"></i>
+        </div>
+        <div class="metric-info">
+          <span class="metric-count">{{ stats.interview }}</span>
+          <span class="metric-label">Interview</span>
+        </div>
+      </div>
+
+      <!-- Selected -->
+      <div 
+        class="metric-card" 
+        [class.active]="selectedStatus === 'Selected'" 
+        (click)="filterByStatus('Selected')">
+        <div class="metric-icon selected-icon">
+          <i class="bi bi-check-circle-fill"></i>
+        </div>
+        <div class="metric-info">
+          <span class="metric-count">{{ stats.selected }}</span>
+          <span class="metric-label">Selected</span>
+        </div>
+      </div>
+
+      <!-- Rejected -->
+      <div 
+        class="metric-card" 
+        [class.active]="selectedStatus === 'Rejected'" 
+        (click)="filterByStatus('Rejected')">
+        <div class="metric-icon rejected-icon">
+          <i class="bi bi-x-circle-fill"></i>
+        </div>
+        <div class="metric-info">
+          <span class="metric-count">{{ stats.rejected }}</span>
+          <span class="metric-label">Rejected</span>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Filter & Action Controls Toolbar -->
+    <section class="toolbar-card">
+      <div class="toolbar-left">
+        
+        <!-- Live Search -->
+        <div class="search-box">
+          <i class="bi bi-search search-icon"></i>
+          <input
+            type="text"
+            class="search-input"
+            placeholder="Search candidates by name, email, phone, role, or skills..."
+            [(ngModel)]="searchQuery"
+            (keyup.enter)="onSearchSubmit()"
+          />
+          @if (searchQuery) {
+            <button type="button" class="btn-clear-search" (click)="clearSearch()">
+              <i class="bi bi-x-circle-fill"></i>
+            </button>
+          }
+          <button type="button" class="btn btn-sm btn-primary search-btn" (click)="onSearchSubmit()">
+            Search
+          </button>
+        </div>
+
+      </div>
+
+      <div class="toolbar-right">
+        
+        <!-- Status Dropdown -->
+        <div class="filter-item">
+          <label class="filter-label">Status:</label>
+          <select 
+            class="form-select select-compact" 
+            [(ngModel)]="selectedStatus" 
+            (change)="filterByStatus(selectedStatus)">
+            <option value="ALL">All Statuses</option>
+            @for (st of allStatuses; track st) {
+              <option [value]="st">{{ st }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- Sort Dropdown -->
+        <div class="filter-item">
+          <label class="filter-label">Sort By:</label>
+          <select 
+            class="form-select select-compact" 
+            [(ngModel)]="selectedSort" 
+            (change)="onSortChange()">
+            <option value="newest">Newest First</option>
+            <option value="oldest">Oldest First</option>
+            <option value="experience_high">Exp: High to Low</option>
+            <option value="experience_low">Exp: Low to High</option>
+          </select>
+        </div>
+
+        <!-- Page Limit -->
+        <div class="filter-item">
+          <label class="filter-label">Show:</label>
+          <select 
+            class="form-select select-compact" 
+            [(ngModel)]="pageSize" 
+            (change)="onPageSizeChange()">
+            <option [value]="5">5</option>
+            <option [value]="10">10</option>
+            <option [value]="25">25</option>
+            <option [value]="50">50</option>
+          </select>
+        </div>
+
+        <!-- View Mode Switcher -->
+        <div class="view-toggle">
+          <button
+            type="button"
+            class="toggle-btn"
+            [class.active]="viewMode === 'table'"
+            (click)="viewMode = 'table'"
+            title="Table View">
+            <i class="bi bi-table"></i>
+          </button>
+          <button
+            type="button"
+            class="toggle-btn"
+            [class.active]="viewMode === 'grid'"
+            (click)="viewMode = 'grid'"
+            title="Card Grid View">
+            <i class="bi bi-grid-fill"></i>
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Loading State -->
+    @if (isLoading) {
+      <div class="loading-state">
+        <div class="spinner-large"></div>
+        <p>Loading candidate records...</p>
+      </div>
+    }
+
+    <!-- Empty State -->
+    @if (!isLoading && candidates.length === 0) {
+      <div class="empty-state">
+        <div class="empty-icon">
+          <i class="bi bi-people"></i>
+        </div>
+        <h3>No Candidates Found</h3>
+        <p>
+          @if (searchQuery || selectedStatus !== 'ALL') {
+            No candidates matched your search criteria. Try modifying or clearing your filters.
+          } @else {
+            Your candidate pipeline is currently empty. Start by adding your first applicant!
+          }
+        </p>
+        <div class="empty-actions">
+          @if (searchQuery || selectedStatus !== 'ALL') {
+            <button type="button" class="btn btn-secondary" (click)="clearSearch(); filterByStatus('ALL')">
+              <i class="bi bi-x-circle"></i> Clear Filters
+            </button>
+          }
+          <button type="button" class="btn btn-primary" (click)="openAddModal()">
+            <i class="bi bi-person-plus-fill"></i> Add Candidate
+          </button>
+        </div>
+      </div>
+    }
+
+    <!-- Candidate Content: Table View (Clicking row opens Edit Modal) -->
+    @if (!isLoading && candidates.length > 0 && viewMode === 'table') {
+      <div class="table-container">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Candidate</th>
+              <th>Target Role</th>
+              <th>Experience</th>
+              <th>Contact</th>
+              <th>Key Skills</th>
+              <th>Pipeline Status</th>
+              <th>Interview Schedule</th>
+              <th>Resume</th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (candidate of candidates; track candidate.id) {
+              <tr class="candidate-row" (click)="openEditModal(candidate)" title="Click to edit candidate">
+                
+                <!-- Candidate Avatar & Name -->
+                <td>
+                  <div class="cell-candidate">
+                    <div class="cell-avatar">
+                      {{ getInitials(candidate.fullName) }}
+                    </div>
+                    <div class="cell-name-box">
+                      <span class="cell-name">{{ candidate.fullName }}</span>
+                    </div>
+                  </div>
+                </td>
+
+                <!-- Role -->
+                <td>
+                  <span class="cell-role">{{ candidate.jobPosition }}</span>
+                </td>
+
+                <!-- Experience -->
+                <td>
+                  <span class="badge badge-exp">
+                    <i class="bi bi-clock-history"></i>
+                    {{ candidate.experience }} {{ candidate.experience === 1 ? 'yr' : 'yrs' }}
+                  </span>
+                </td>
+
+                <!-- Contact -->
+                <td>
+                  <div class="cell-contact">
+                    <button 
+                      type="button" 
+                      class="contact-link email-btn-trigger" 
+                      (click)="openEmailModal(candidate, $event)"
+                      title="Send Template Email to this Candidate">
+                      <i class="bi bi-envelope-fill text-primary"></i>
+                      <span>{{ candidate.email }}</span>
+                      <span class="badge-email-cta"><i class="bi bi-send-fill"></i> Email</span>
+                    </button>
+                    <a 
+                      [href]="'tel:' + candidate.phone" 
+                      class="contact-link" 
+                      (click)="$event.stopPropagation()"
+                      title="Call">
+                      <i class="bi bi-telephone"></i>
+                      <span>{{ candidate.phone }}</span>
+                    </a>
+                  </div>
+                </td>
+
+                <!-- Skills -->
+                <td>
+                  <div class="cell-skills">
+                    @for (skill of parseSkills(candidate.skills).slice(0, 3); track skill) {
+                      <span class="skill-tag">{{ skill }}</span>
+                    }
+                    @if (parseSkills(candidate.skills).length > 3) {
+                      <span class="skill-tag-more">+{{ parseSkills(candidate.skills).length - 3 }}</span>
+                    }
+                  </div>
+                </td>
+
+                <!-- Pipeline Status -->
+                <td (click)="$event.stopPropagation()">
+                  <div class="status-cell-wrap">
+                    <select
+                      class="status-select-badge"
+                      [ngClass]="'status-' + candidate.status.toLowerCase()"
+                      [ngModel]="candidate.status"
+                      (ngModelChange)="updateCandidateStatus(candidate, $event)">
+                      @for (st of allStatuses; track st) {
+                        <option [value]="st">{{ st }}</option>
+                      }
+                    </select>
+                  </div>
+                </td>
+
+                <!-- Interview Schedule: Displayed next to Pipeline Status as requested -->
+                <td (click)="$event.stopPropagation()">
+                  @if (getCandidateInterview(candidate.id)) {
+                    <div class="sched-badge-wrap" (click)="openCalendarModal(getCandidateInterview(candidate.id))" title="Click to open on Calendar">
+                      <span class="badge badge-interview-sched">
+                        <i class="bi bi-calendar2-check-fill"></i>
+                        {{ getCandidateInterview(candidate.id)?.interviewDate }}
+                      </span>
+                      <span class="badge-app-tag" [ngClass]="{
+                        'tag-teams': getCandidateInterview(candidate.id)?.platform === 'Microsoft Teams',
+                        'tag-meet': getCandidateInterview(candidate.id)?.platform === 'Google Meet',
+                        'tag-zoom': getCandidateInterview(candidate.id)?.platform === 'Zoom'
+                      }">
+                        {{ getCandidateInterview(candidate.id)?.interviewTime }} ({{ getCandidateInterview(candidate.id)?.platform }})
+                      </span>
+                    </div>
+                  } @else {
+                    <span class="no-sched-text">—</span>
+                  }
+                </td>
+
+                <!-- Resume Column -->
+                <td (click)="$event.stopPropagation()">
+                  @if (candidate.resumeData) {
+                    <button 
+                      type="button" 
+                      class="btn-resume-preview" 
+                      (click)="viewCandidateResume(candidate, $event)" 
+                      title="View {{ candidate.resumeName || 'Resume' }}">
+                      <i class="bi bi-file-earmark-pdf-fill text-danger"></i>
+                      <span>Resume</span>
+                    </button>
+                  } @else {
+                    <span class="no-sched-text">—</span>
+                  }
+                </td>
+
+                <!-- Actions: ONLY DELETE BUTTON in Tomato Color -->
+                <td class="text-right" (click)="$event.stopPropagation()">
+                  <div class="cell-actions">
+                    <button 
+                      type="button" 
+                      class="btn-icon danger btn-tomato" 
+                      (click)="confirmDelete(candidate, $event)" 
+                      title="Delete Candidate">
+                      <i class="bi bi-trash3-fill"></i>
+                    </button>
+                  </div>
+                </td>
+
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <!-- Candidate Content: Grid View (Clicking card opens Edit Modal) -->
+    @if (!isLoading && candidates.length > 0 && viewMode === 'grid') {
+      <div class="cards-grid">
+        @for (candidate of candidates; track candidate.id) {
+          <div class="candidate-card" (click)="openEditModal(candidate)" title="Click to edit candidate">
+            
+            <div class="card-top">
+              <div class="card-avatar">
+                {{ getInitials(candidate.fullName) }}
+              </div>
+              <div class="card-header-info">
+                <h4 class="card-name">{{ candidate.fullName }}</h4>
+                <span class="card-role">{{ candidate.jobPosition }}</span>
+              </div>
+              
+              <!-- ONLY DELETE BUTTON IN ACTIONS (Tomato color) -->
+              <div class="card-actions" (click)="$event.stopPropagation()">
+                <button type="button" class="btn-icon danger btn-tomato" (click)="confirmDelete(candidate, $event)" title="Delete Candidate">
+                  <i class="bi bi-trash3-fill"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="card-meta">
+              <span class="badge badge-exp">
+                <i class="bi bi-clock-history"></i> {{ candidate.experience }} yrs experience
+              </span>
+              
+              <div (click)="$event.stopPropagation()">
+                <select
+                  class="status-select-badge"
+                  [ngClass]="'status-' + candidate.status.toLowerCase()"
+                  [ngModel]="candidate.status"
+                  (ngModelChange)="updateCandidateStatus(candidate, $event)">
+                  @for (st of allStatuses; track st) {
+                    <option [value]="st">{{ st }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+
+            <!-- Interview Schedule in Card View -->
+            @if (getCandidateInterview(candidate.id)) {
+              <div class="card-sched-row" (click)="openCalendarModal(getCandidateInterview(candidate.id)); $event.stopPropagation()" title="View on Calendar">
+                <span class="badge badge-interview-sched">
+                  <i class="bi bi-calendar2-check-fill"></i>
+                  {{ getCandidateInterview(candidate.id)?.interviewDate }} at {{ getCandidateInterview(candidate.id)?.interviewTime }}
+                </span>
+                <span class="badge-app-tag tag-teams">
+                  {{ getCandidateInterview(candidate.id)?.platform }}
+                </span>
+              </div>
+            }
+
+            <div class="card-contacts">
+              <button type="button" class="contact-link email-btn-trigger" (click)="openEmailModal(candidate, $event)" title="Send Template Email">
+                <i class="bi bi-envelope-fill text-primary"></i> 
+                <span>{{ candidate.email }}</span>
+                <span class="badge-email-cta"><i class="bi bi-send-fill"></i> Email</span>
+              </button>
+              <a [href]="'tel:' + candidate.phone" class="contact-link" (click)="$event.stopPropagation()">
+                <i class="bi bi-telephone"></i> {{ candidate.phone }}
+              </a>
+            </div>
+
+            <div class="card-skills">
+              @for (skill of parseSkills(candidate.skills); track skill) {
+                <span class="skill-tag">{{ skill }}</span>
+              }
+            </div>
+
+            @if (candidate.remarks) {
+              <div class="card-remarks">
+                <i class="bi bi-chat-left-text"></i>
+                <span class="remarks-text">{{ candidate.remarks }}</span>
+              </div>
+            }
+
+            <div class="card-footer">
+              <span class="card-date">
+                <i class="bi bi-calendar3"></i> Added: {{ candidate.createdAt | date:'mediumDate' }}
+              </span>
+              <div class="card-footer-btns">
+                @if (candidate.resumeData) {
+                  <button type="button" class="btn btn-sm btn-outline-danger" (click)="viewCandidateResume(candidate, $event)" title="View Resume">
+                    <i class="bi bi-file-earmark-pdf-fill"></i> Resume
+                  </button>
+                }
+                <button type="button" class="btn btn-sm btn-outline-primary" (click)="openEditModal(candidate, $event)">
+                  <i class="bi bi-pencil"></i> Edit
+                </button>
+              </div>
+            </div>
+
+          </div>
+        }
+      </div>
+    }
+
+    <!-- Pagination Controls -->
+    @if (!isLoading && totalCandidates > 0) {
+      <div class="pagination-bar">
+        <div class="pagination-info">
+          Showing 
+          <strong>{{ (currentPage - 1) * pageSize + 1 }}</strong> 
+          to 
+          <strong>{{ Math.min(currentPage * pageSize, totalCandidates) }}</strong> 
+          of 
+          <strong>{{ totalCandidates }}</strong> candidates
+        </div>
+
+        <div class="pagination-controls">
+          <button 
+            type="button" 
+            class="page-btn" 
+            [disabled]="currentPage === 1" 
+            (click)="goToPage(currentPage - 1)">
+            <i class="bi bi-chevron-left"></i> Previous
+          </button>
+
+          @for (page of pagesArray; track page) {
+            <button 
+              type="button" 
+              class="page-btn number" 
+              [class.active]="currentPage === page" 
+              (click)="goToPage(page)">
+              {{ page }}
+            </button>
+          }
+
+          <button 
+            type="button" 
+            class="page-btn" 
+            [disabled]="currentPage === totalPages" 
+            (click)="goToPage(currentPage + 1)">
+            Next <i class="bi bi-chevron-right"></i>
+          </button>
+        </div>
+      </div>
+    }
+
+  </main>
+
+  <!-- Candidate Form Modal (Add & Edit) - No backdrop click dismiss -->
+  @if (showFormModal) {
+    <app-candidate-form-modal
+      [candidate]="formCandidate"
+      (close)="showFormModal = false"
+      (saved)="onFormSaved($event)">
+    </app-candidate-form-modal>
+  }
+
+  <!-- Candidate Detail Modal -->
+  @if (showDetailModal && detailCandidate) {
+    <app-candidate-detail-modal
+      [candidate]="detailCandidate"
+      (close)="showDetailModal = false"
+      (edit)="openEditModal($event)"
+      (delete)="confirmDelete($event)"
+      (sendEmail)="openEmailModal($event)"
+      (scheduleInterview)="openScheduleModal($event)"
+      (updated)="onDetailUpdated($event)">
+    </app-candidate-detail-modal>
+  }
+
+  <!-- Send Email Modal -->
+  @if (showEmailModal && emailCandidate) {
+    <app-send-email-modal
+      [candidate]="emailCandidate"
+      (close)="showEmailModal = false">
+    </app-send-email-modal>
+  }
+
+  <!-- Schedule Interview Modal (Microsoft Teams & Google Meet) -->
+  @if (showScheduleModal && interviewCandidate) {
+    <app-schedule-interview-modal
+      [candidate]="interviewCandidate"
+      (close)="showScheduleModal = false"
+      (scheduled)="onInterviewScheduled($event)">
+    </app-schedule-interview-modal>
+  }
+
+  <!-- Calendar Popup Modal (Triggered automatically after interview is scheduled) -->
+  @if (showCalendarModal) {
+    <div class="modal-backdrop">
+      <div class="modal-container cal-popup-container" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+        
+        <div class="modal-header">
+          <div class="modal-title">
+            <i class="bi bi-calendar2-check-fill text-primary"></i>
+            <span>Interview Scheduled on Calendar!</span>
+          </div>
+          <!-- Highly visible red circular close button -->
+          <button type="button" class="modal-close-btn" (click)="showCalendarModal = false" aria-label="Close" title="Close modal">
+            ✕
+          </button>
+        </div>
+
+        <div class="modal-body">
+          @if (latestScheduledInterview) {
+            <div class="popup-meeting-card" [ngClass]="{
+              'card-teams': latestScheduledInterview.platform === 'Microsoft Teams',
+              'card-meet': latestScheduledInterview.platform === 'Google Meet',
+              'card-zoom': latestScheduledInterview.platform === 'Zoom'
+            }">
+              <div class="popup-meeting-top">
+                <span class="meeting-platform-badge">
+                  @if (latestScheduledInterview.platform === 'Microsoft Teams') {
+                    <i class="bi bi-microsoft"></i> Microsoft Teams
+                  } @else if (latestScheduledInterview.platform === 'Google Meet') {
+                    <i class="bi bi-camera-video-fill"></i> Google Meet
+                  } @else {
+                    <i class="bi bi-camera-reels-fill"></i> Zoom
+                  }
+                </span>
+                <span class="badge badge-success">Confirmed</span>
+              </div>
+
+              <h3 class="popup-cand-name">{{ latestScheduledInterview.candidateName }}</h3>
+              <p class="popup-cand-role">{{ latestScheduledInterview.position }} &bull; {{ latestScheduledInterview.candidateEmail }}</p>
+
+              <div class="popup-time-banner">
+                <div class="time-stat">
+                  <i class="bi bi-calendar3"></i>
+                  <span>{{ latestScheduledInterview.interviewDate }}</span>
+                </div>
+                <div class="time-stat">
+                  <i class="bi bi-clock"></i>
+                  <span>{{ latestScheduledInterview.interviewTime }} ({{ latestScheduledInterview.duration }})</span>
+                </div>
+              </div>
+
+              @if (latestScheduledInterview.meetingLink) {
+                <div class="popup-join-action">
+                  <a [href]="latestScheduledInterview.meetingLink" target="_blank" rel="noopener noreferrer" class="btn btn-join-direct" [ngClass]="{
+                    'btn-teams': latestScheduledInterview.platform === 'Microsoft Teams',
+                    'btn-meet': latestScheduledInterview.platform === 'Google Meet',
+                    'btn-zoom': latestScheduledInterview.platform === 'Zoom'
+                  }">
+                    <i class="bi bi-box-arrow-up-right"></i> Open {{ latestScheduledInterview.platform }} Meeting
+                  </a>
+                </div>
+              }
+            </div>
+          }
+
+          <div class="calendar-preview-note">
+            <i class="bi bi-info-circle-fill text-primary"></i>
+            <span>This interview has been added to your Microsoft Teams/Meet schedule. You can manage and view all interviews on the <strong>Interviews</strong> tab.</span>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-tomato btn-cancel" (click)="showCalendarModal = false">
+            Close
+          </button>
+          <a routerLink="/interviews" (click)="showCalendarModal = false" class="btn btn-primary">
+            <i class="bi bi-calendar3"></i> View Full Calendar
+          </a>
+        </div>
+
+      </div>
+    </div>
+  }
+
+  <!-- Delete Confirmation Modal (Tomato Color) -->
+  @if (showDeleteModal && candidateToDelete) {
+    <div class="modal-backdrop">
+      <div class="modal-container delete-dialog" (click)="$event.stopPropagation()">
+        
+        <div class="modal-header">
+          <div class="modal-title text-danger">
+            <i class="bi bi-exclamation-triangle-fill"></i> Delete Candidate?
+          </div>
+          <button type="button" class="modal-close-btn" (click)="showDeleteModal = false" aria-label="Close" title="Close modal">
+            ✕
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <div class="delete-content">
+            <p>
+              Are you sure you want to delete <strong>{{ candidateToDelete.fullName }}</strong>? 
+              This action cannot be undone and will permanently remove their profile and notes.
+            </p>
+          </div>
+        </div>
+
+        <div class="modal-footer delete-actions">
+          <button type="button" class="btn btn-tomato btn-cancel" (click)="showDeleteModal = false" [disabled]="isDeleting">
+            Cancel
+          </button>
+          <button type="button" class="btn btn-tomato" (click)="executeDelete()" [disabled]="isDeleting">
+            @if (isDeleting) {
+              Deleting...
+            } @else {
+              <i class="bi bi-trash3-fill"></i> Confirm Delete
+            }
+          </button>
+        </div>
+
+      </div>
+    </div>
+  }
+
+  <!-- Toast Notification Overlay -->
+  <app-toast-container></app-toast-container>
+
+  </div> <!-- End shell-content -->
+</div> <!-- End crm-shell -->

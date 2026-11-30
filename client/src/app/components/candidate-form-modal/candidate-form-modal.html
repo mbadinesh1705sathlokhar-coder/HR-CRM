@@ -1,0 +1,231 @@
+<!-- Backdrop without outside-click dismiss -->
+<div class="modal-backdrop">
+  <div class="modal-container" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+    
+    <div class="modal-header">
+      <div class="modal-title">
+        <i class="bi" [ngClass]="isEdit ? 'bi-pencil-square text-primary' : 'bi-person-plus text-primary'"></i>
+        {{ isEdit ? 'Edit Candidate Profile' : 'Add New Candidate' }}
+      </div>
+      <!-- Unmistakable, highly visible red circular close button -->
+      <button type="button" class="modal-close-btn" (click)="close.emit()" aria-label="Close" title="Close">
+        ✕
+      </button>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="modal-form">
+      <div class="modal-body">
+        
+        <!-- Full Name -->
+        <div class="form-group">
+          <label class="form-label" for="fullName">
+            Full Name <span class="required">*</span>
+          </label>
+          <input
+            id="fullName"
+            type="text"
+            class="form-control"
+            [class.is-invalid]="form.get('fullName')?.touched && form.get('fullName')?.invalid"
+            placeholder="e.g. Sarah Jenkins"
+            formControlName="fullName"
+          />
+          @if (form.get('fullName')?.touched && form.get('fullName')?.hasError('required')) {
+            <div class="invalid-feedback">Full name is required.</div>
+          }
+        </div>
+
+        <!-- Email & Phone Grid -->
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="email">
+              Email Address <span class="required">*</span>
+            </label>
+            <input
+              id="email"
+              type="email"
+              class="form-control"
+              [class.is-invalid]="form.get('email')?.touched && form.get('email')?.invalid"
+              placeholder="sarah.jenkins@example.com"
+              formControlName="email"
+            />
+            @if (form.get('email')?.touched && form.get('email')?.hasError('required')) {
+              <div class="invalid-feedback">Email is required.</div>
+            }
+            @if (form.get('email')?.touched && form.get('email')?.hasError('email')) {
+              <div class="invalid-feedback">Enter a valid email address.</div>
+            }
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="phone">
+              Phone Number <span class="required">*</span>
+            </label>
+            <input
+              id="phone"
+              type="tel"
+              class="form-control"
+              [class.is-invalid]="form.get('phone')?.touched && form.get('phone')?.invalid"
+              placeholder="+1 (555) 019-2834"
+              formControlName="phone"
+            />
+            @if (form.get('phone')?.touched && form.get('phone')?.hasError('required')) {
+              <div class="invalid-feedback">Phone number is required.</div>
+            }
+          </div>
+        </div>
+
+        <!-- Job Position / Target Role Dropdown (Managed centrally in Add List tab) -->
+        <div class="form-group">
+          <label class="form-label" for="jobPosition">
+            Job Position / Target Role <span class="required">*</span>
+          </label>
+          <select
+            id="jobPosition"
+            class="form-select"
+            [class.is-invalid]="form.get('jobPosition')?.touched && form.get('jobPosition')?.invalid"
+            formControlName="jobPosition">
+            @for (role of masterList.positions(); track role) {
+              <option [value]="role">{{ role }}</option>
+            }
+          </select>
+          @if (form.get('jobPosition')?.touched && form.get('jobPosition')?.hasError('required')) {
+            <div class="invalid-feedback">Job position is required.</div>
+          }
+        </div>
+
+        <!-- Experience & Status Grid -->
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="experience">
+              Experience (Years) <span class="required">*</span>
+            </label>
+            <input
+              id="experience"
+              type="number"
+              min="0"
+              max="50"
+              class="form-control"
+              [class.is-invalid]="form.get('experience')?.touched && form.get('experience')?.invalid"
+              formControlName="experience"
+            />
+            @if (form.get('experience')?.touched && form.get('experience')?.hasError('required')) {
+              <div class="invalid-feedback">Experience is required.</div>
+            }
+            @if (form.get('experience')?.touched && form.get('experience')?.hasError('min')) {
+              <div class="invalid-feedback">Experience cannot be negative.</div>
+            }
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="status">
+              Recruitment Stage <span class="required">*</span>
+            </label>
+            <select
+              id="status"
+              class="form-select"
+              formControlName="status">
+              @for (st of statusOptions; track st) {
+                <option [value]="st">{{ st }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <!-- Skills (Quick add chips removed per requirement) -->
+        <div class="form-group">
+          <label class="form-label" for="skills">
+            Skills (Comma-separated) <span class="required">*</span>
+          </label>
+          <textarea
+            id="skills"
+            rows="3"
+            class="form-control"
+            [class.is-invalid]="form.get('skills')?.touched && form.get('skills')?.invalid"
+            placeholder="e.g. Angular, TypeScript, HTML/CSS, RxJS, REST API"
+            formControlName="skills">
+          </textarea>
+          @if (form.get('skills')?.touched && form.get('skills')?.hasError('required')) {
+            <div class="invalid-feedback">At least one skill is required.</div>
+          }
+        </div>
+
+        <!-- Remarks -->
+        <div class="form-group">
+          <label class="form-label" for="remarks">
+            Recruiter Remarks & Interview Notes <span class="text-muted">(Optional)</span>
+          </label>
+          <textarea
+            id="remarks"
+            rows="3"
+            class="form-control"
+            placeholder="Add internal feedback, salary expectations, notice period, or screening notes..."
+            formControlName="remarks">
+          </textarea>
+          <div class="form-hint">Private notes visible only to the recruitment team.</div>
+        </div>
+
+        <!-- Candidate Resume Upload -->
+        <div class="form-group">
+          <label class="form-label">
+            <i class="bi bi-file-earmark-person"></i> Candidate Resume (PDF / DOCX) <span class="text-muted">(Optional)</span>
+          </label>
+          
+          <input
+            #resumeFileInput
+            type="file"
+            accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            style="display: none"
+            (change)="onFileSelected($event)"
+          />
+
+          @if (resumeFileName) {
+            <div class="resume-uploaded-pill">
+              <div class="resume-pill-info">
+                <i class="bi bi-file-earmark-pdf-fill text-danger"></i>
+                <span class="resume-pill-name">{{ resumeFileName }}</span>
+              </div>
+              <div class="resume-pill-actions">
+                <button type="button" class="btn btn-sm btn-outline-primary" (click)="resumeFileInput.click()">
+                  <i class="bi bi-arrow-repeat"></i> Change
+                </button>
+                <button type="button" class="btn btn-sm btn-tomato" (click)="removeResume()">
+                  <i class="bi bi-x-lg"></i> Remove
+                </button>
+              </div>
+            </div>
+          } @else {
+            <div class="resume-upload-zone" (click)="resumeFileInput.click()">
+              <i class="bi bi-cloud-arrow-up"></i>
+              <span>Click to upload resume document (PDF, DOCX up to 10MB)</span>
+            </div>
+          }
+        </div>
+
+      </div>
+
+      <div class="modal-footer">
+        <!-- Tomato color Cancel button -->
+        <button
+          type="button"
+          class="btn btn-tomato btn-cancel"
+          (click)="close.emit()"
+          [disabled]="isSubmitting">
+          Cancel
+        </button>
+        <button
+          type="submit"
+          class="btn btn-primary"
+          [disabled]="isSubmitting">
+          @if (isSubmitting) {
+            <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+            Saving...
+          } @else {
+            <i class="bi bi-check2-circle"></i>
+            {{ isEdit ? 'Update Candidate' : 'Save Candidate' }}
+          }
+        </button>
+      </div>
+    </form>
+
+  </div>
+</div>

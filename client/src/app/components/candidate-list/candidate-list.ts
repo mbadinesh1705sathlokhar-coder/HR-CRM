@@ -1,0 +1,567 @@
+import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
+import { 
+  Candidate, 
+  CandidateStatus, 
+  PipelineStats 
+} from '../../models/candidate.model';
+import { CandidateService } from '../../services/candidate.service';
+import { InterviewService } from '../../services/interview.service';
+import { Interview } from '../../models/interview.model';
+import { ToastService } from '../../services/toast.service';
+import { MasterListService } from '../../services/master-list.service';
+import { CandidateFormModalComponent } from '../candidate-form-modal/candidate-form-modal';
+import { CandidateDetailModalComponent } from '../candidate-detail-modal/candidate-detail-modal';
+import { ToastContainerComponent } from '../toast-container/toast-container';
+import { SidebarComponent } from '../sidebar/sidebar';
+import { SendEmailModalComponent } from '../send-email-modal/send-email-modal';
+import { ScheduleInterviewModalComponent } from '../schedule-interview-modal/schedule-interview-modal';
+
+@Component({
+  selector: 'app-candidate-list',
+  standalone: true,
+  imports: [
+    CommonModule, 
+    FormsModule, 
+    RouterModule,
+    CandidateFormModalComponent, 
+    CandidateDetailModalComponent,
+    ToastContainerComponent,
+    SidebarComponent,
+    SendEmailModalComponent,
+    ScheduleInterviewModalComponent
+  ],
+  templateUrl: './candidate-list.html',
+  styleUrls: ['./candidate-list.css']
+})
+export class CandidateListComponent implements OnInit {
+  private readonly candidateService = inject(CandidateService);
+  private readonly interviewService = inject(InterviewService);
+  readonly masterList = inject(MasterListService);
+  private readonly toast = inject(ToastService);
+  private readonly cdr = inject(ChangeDetectorRef);
+  readonly Math = Math;
+
+  candidates: Candidate[] = [];
+  interviews: Interview[] = [];
+  isLoading = false;
+  viewMode: 'table' | 'grid' = 'table';
+
+  // Pagination & Filtering
+  currentPage = 1;
+  totalPages = 1;
+  totalCandidates = 0;
+  pageSize = 5;
+  searchQuery = '';
+  selectedStatus: CandidateStatus | 'ALL' = 'ALL';
+  selectedSort: 'newest' | 'oldest' | 'experience_high' | 'experience_low' = 'newest';
+
+  // Pipeline Stats
+  stats: PipelineStats = {
+    total: 0,
+    applied: 0,
+    screening: 0,
+    interview: 0,
+    selected: 0,
+    rejected: 0
+  };
+
+  // Modals state
+  showFormModal = false;
+  formCandidate: Candidate | null = null;
+
+  showDetailModal = false;
+  detailCandidate: Candidate | null = null;
+
+  showDeleteModal = false;
+  candidateToDelete: Candidate | null = null;
+  isDeleting = false;
+
+  showEmailModal = false;
+  emailCandidate: Candidate | null = null;
+
+  // Schedule Interview Modal
+  showScheduleModal = false;
+  interviewCandidate: Candidate | null = null;
+
+  // Calendar Popup Modal
+  showCalendarModal = false;
+  latestScheduledInterview: Interview | null = null;
+
+  // Export State
+  isExporting = false;
+  showExportDropdown = false;
+
+  get allStatuses(): string[] {
+    return this.masterList.statuses();
+  }
+
+  ngOnInit(): void {
+    this.loadCandidates();
+    this.loadStats();
+    this.loadInterviews();
+  }
+
+  loadCandidates(): void {
+    this.isLoading = true;
+    this.cdr.markForCheck();
+    this.candidateService.getCandidates({
+      page: this.currentPage,
+      limit: this.pageSize,
+      search: this.searchQuery,
+      status: this.selectedStatus === 'ALL' ? undefined : this.selectedStatus,
+      sort: this.selectedSort
+    }).subscribe({
+      next: (res) => {
+        this.isLoading = false;
+        this.candidates = res.data || [];
+        this.currentPage = res.currentPage;
+        this.totalPages = res.totalPages;
+        this.totalCandidates = res.totalCandidates;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.isLoading = false;
+        this.cdr.markForCheck();
+        this.toast.error('Unable to fetch candidates from server. Ensure backend is running.');
+      }
+    });
+  }
+
+  loadStats(): void {
+    this.candidateService.getStats().subscribe({
+      next: (res) => {
+        if (res.data) {
+          this.stats = res.data;
+          this.cdr.markForCheck();
+        }
+      },
+      error: () => {}
+    });
+  }
+
+  loadInterviews(): void {
+    this.interviewService.getInterviews().subscribe({
+      next: (res) => {
+        this.interviews = res.data || [];
+        this.cdr.markForCheck();
+      },
+      error: () => {}
+    });
+  }
+
+  getCandidateInterview(candidateId?: number): Interview | undefined {
+    if (!candidateId) return undefined;
+    return this.interviews.find(inv => inv.candidateId === candidateId && inv.status === 'Scheduled');
+  }
+
+  onSearchSubmit(): void {
+    this.currentPage = 1;
+    this.loadCandidates();
+  }
+
+  clearSearch(): void {
+    this.searchQuery = '';
+    this.currentPage = 1;
+    this.loadCandidates();
+  }
+
+  filterByStatus(status: CandidateStatus | 'ALL'): void {
+    this.selectedStatus = status;
+    this.currentPage = 1;
+    this.loadCandidates();
+  }
+
+  onSortChange(): void {
+    this.currentPage = 1;
+    this.loadCandidates();
+  }
+
+  onPageSizeChange(): void {
+    this.pageSize = Number(this.pageSize);
+    this.currentPage = 1;
+    this.loadCandidates();
+  }
+
+  goToPage(page: number): void {
+    if (page >= 1 && page <= this.totalPages && page !== this.currentPage) {
+      this.currentPage = page;
+      this.loadCandidates();
+    }
+  }
+
+  get pagesArray(): number[] {
+    const pages: number[] = [];
+    const maxVisible = 5;
+    let start = Math.max(1, this.currentPage - 2);
+    let end = Math.min(this.totalPages, start + maxVisible - 1);
+    if (end - start + 1 < maxVisible) {
+      start = Math.max(1, end - maxVisible + 1);
+    }
+    for (let i = start; i <= end; i++) {
+      pages.push(i);
+    }
+    return pages;
+  }
+
+  // Quick inline status changer
+  updateCandidateStatus(candidate: Candidate, newStatus: CandidateStatus): void {
+    if (candidate.status === newStatus || !candidate.id) return;
+
+    if (newStatus === 'Interview') {
+      this.openScheduleModal(candidate);
+      return;
+    }
+
+    const oldStatus = candidate.status;
+    candidate.status = newStatus;
+
+    this.candidateService.updateCandidate(candidate.id, { status: newStatus }).subscribe({
+      next: () => {
+        this.toast.success(`Updated ${candidate.fullName} to ${newStatus}`);
+        this.loadStats();
+        this.cdr.markForCheck();
+      },
+      error: (err) => {
+        candidate.status = oldStatus;
+        this.cdr.markForCheck();
+        this.toast.error(err.error?.message || 'Failed to update status');
+      }
+    });
+  }
+
+  // Interview modal handlers
+  openScheduleModal(candidate: Candidate, event?: MouseEvent): void {
+    if (event) event.stopPropagation();
+    this.interviewCandidate = candidate;
+    this.showScheduleModal = true;
+    this.cdr.markForCheck();
+  }
+
+  onInterviewScheduled(interview: any): void {
+    this.showScheduleModal = false;
+    this.interviewCandidate = null;
+    this.latestScheduledInterview = interview;
+    
+    // Per requirement: Open Calendar popup immediately after scheduling!
+    this.showCalendarModal = true;
+    
+    this.loadCandidates();
+    this.loadStats();
+    this.loadInterviews();
+    this.cdr.markForCheck();
+  }
+
+  openCalendarModal(interview?: Interview): void {
+    this.latestScheduledInterview = interview || this.interviews[0] || null;
+    this.showCalendarModal = true;
+    this.cdr.markForCheck();
+  }
+
+  // Email modal triggers
+  openEmailModal(candidate: Candidate, event?: MouseEvent): void {
+    if (event) event.stopPropagation();
+    this.emailCandidate = candidate;
+    this.showEmailModal = true;
+    this.cdr.markForCheck();
+  }
+
+  // Form Modal triggers (Add & Edit)
+  openAddModal(): void {
+    this.formCandidate = null;
+    this.showFormModal = true;
+    this.cdr.markForCheck();
+  }
+
+  openEditModal(candidate: Candidate, event?: MouseEvent): void {
+    if (event) event.stopPropagation();
+    this.formCandidate = { ...candidate };
+    this.showFormModal = true;
+    this.showDetailModal = false;
+    this.cdr.markForCheck();
+  }
+
+  onFormSaved(savedCandidate: Candidate): void {
+    this.showFormModal = false;
+    this.loadCandidates();
+    this.loadStats();
+    this.cdr.markForCheck();
+  }
+
+  // Detail Modal triggers
+  openDetailModal(candidate: Candidate): void {
+    this.detailCandidate = { ...candidate };
+    this.showDetailModal = true;
+    this.cdr.markForCheck();
+  }
+
+  onDetailUpdated(updatedCandidate: Candidate): void {
+    const idx = this.candidates.findIndex(c => c.id === updatedCandidate.id);
+    if (idx !== -1) {
+      this.candidates[idx] = updatedCandidate;
+    }
+    this.loadStats();
+    this.cdr.markForCheck();
+  }
+
+  // Delete triggers
+  confirmDelete(candidate: Candidate, event?: MouseEvent): void {
+    if (event) event.stopPropagation();
+    this.candidateToDelete = candidate;
+    this.showDeleteModal = true;
+    this.cdr.markForCheck();
+  }
+
+  executeDelete(): void {
+    if (!this.candidateToDelete?.id) return;
+    this.isDeleting = true;
+    this.cdr.markForCheck();
+
+    this.candidateService.deleteCandidate(this.candidateToDelete.id).subscribe({
+      next: () => {
+        this.isDeleting = false;
+        this.toast.success(`Candidate ${this.candidateToDelete?.fullName} deleted.`);
+        this.showDeleteModal = false;
+        this.showDetailModal = false;
+        this.candidateToDelete = null;
+        this.loadCandidates();
+        this.loadStats();
+        this.loadInterviews();
+        this.cdr.markForCheck();
+      },
+      error: (err) => {
+        this.isDeleting = false;
+        this.cdr.markForCheck();
+        this.toast.error(err.error?.message || 'Failed to delete candidate');
+      }
+    });
+  }
+
+  getInitials(name: string): string {
+    if (!name) return 'C';
+    const parts = name.trim().split(' ');
+    if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
+    return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
+  }
+
+  parseSkills(skillsStr: string): string[] {
+    if (!skillsStr) return [];
+    return skillsStr.split(',').map(s => s.trim()).filter(Boolean);
+  }
+
+  // Export to Excel (CSV with UTF-8 BOM)
+  exportToExcel(): void {
+    this.isExporting = true;
+    this.showExportDropdown = false;
+    this.cdr.markForCheck();
+
+    this.candidateService.getCandidates({ limit: 1000 }).subscribe({
+      next: (res) => {
+        this.isExporting = false;
+        this.cdr.markForCheck();
+        const list = res.data || [];
+        if (list.length === 0) {
+          this.toast.info('No candidate records available to export.');
+          return;
+        }
+
+        const headers = [
+          'ID',
+          'Candidate Name',
+          'Target Role',
+          'Email',
+          'Phone',
+          'Experience (Years)',
+          'Skills',
+          'Pipeline Status',
+          'Interview Schedule',
+          'Has Resume',
+          'Recruiter Remarks',
+          'Created Date'
+        ];
+
+        const rows = list.map(c => {
+          const inv = this.getCandidateInterview(c.id);
+          const schedStr = inv ? `${inv.interviewDate} ${inv.interviewTime} (${inv.platform})` : 'None';
+          const hasResume = c.resumeData ? 'Yes' : 'No';
+
+          return [
+            c.id || '',
+            `"${(c.fullName || '').replace(/"/g, '""')}"`,
+            `"${(c.jobPosition || '').replace(/"/g, '""')}"`,
+            `"${(c.email || '').replace(/"/g, '""')}"`,
+            `"${(c.phone || '').replace(/"/g, '""')}"`,
+            c.experience ?? 0,
+            `"${(c.skills || '').replace(/"/g, '""')}"`,
+            `"${(c.status || '').replace(/"/g, '""')}"`,
+            `"${schedStr.replace(/"/g, '""')}"`,
+            `"${hasResume}"`,
+            `"${(c.remarks || '').replace(/"/g, '""')}"`,
+            `"${c.createdAt ? new Date(c.createdAt).toLocaleDateString() : ''}"`
+          ];
+        });
+
+        const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\r\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `RecruitPro_Candidates_${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        this.toast.success(`Successfully exported ${list.length} candidate records to Excel!`);
+      },
+      error: () => {
+        this.isExporting = false;
+        this.cdr.markForCheck();
+        this.toast.error('Failed to export candidate records to Excel.');
+      }
+    });
+  }
+
+  // Export to PDF Document
+  exportToPDF(): void {
+    this.isExporting = true;
+    this.showExportDropdown = false;
+    this.cdr.markForCheck();
+
+    this.candidateService.getCandidates({ limit: 1000 }).subscribe({
+      next: (res) => {
+        this.isExporting = false;
+        this.cdr.markForCheck();
+        const list = res.data || [];
+        if (list.length === 0) {
+          this.toast.info('No candidate records available to export.');
+          return;
+        }
+
+        const win = window.open('', '_blank');
+        if (!win) {
+          this.toast.error('Popup blocked. Please allow popups to view and save the PDF report.');
+          return;
+        }
+
+        const rowsHtml = list.map((c, idx) => {
+          const inv = this.getCandidateInterview(c.id);
+          const sched = inv ? `📅 ${inv.interviewDate} at ${inv.interviewTime} (${inv.platform})` : '—';
+          const resumeBadge = c.resumeData ? '<span style="color:#16a34a; font-weight:700;">✓ Uploaded</span>' : '<span style="color:#94a3b8;">None</span>';
+          return `
+            <tr>
+              <td style="text-align: center; color: #64748b;">${idx + 1}</td>
+              <td><strong>${c.fullName}</strong></td>
+              <td>${c.jobPosition}</td>
+              <td>${c.email}<br><span style="color:#64748b; font-size:11px;">${c.phone}</span></td>
+              <td style="text-align: center;">${c.experience} yr(s)</td>
+              <td style="font-size: 11px; max-width: 180px;">${c.skills || '—'}</td>
+              <td><span class="badge status-${(c.status || '').toLowerCase()}">${c.status}</span></td>
+              <td style="font-size: 11px;">${sched}</td>
+              <td style="text-align: center; font-size: 11px;">${resumeBadge}</td>
+            </tr>
+          `;
+        }).join('');
+
+        const html = `
+          <!DOCTYPE html>
+          <html>
+          <head>
+            <meta charset="utf-8">
+            <title>RecruitPro - Candidates Pipeline Report</title>
+            <style>
+              body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; padding: 30px; color: #1e293b; background: #ffffff; }
+              .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #4f46e5; padding-bottom: 15px; margin-bottom: 20px; }
+              .brand { display: flex; align-items: center; gap: 10px; }
+              .brand-title { font-size: 24px; font-weight: 800; color: #4f46e5; }
+              .brand-sub { font-size: 13px; color: #64748b; margin-top: 2px; }
+              .meta-box { text-align: right; font-size: 12px; color: #64748b; line-height: 1.5; }
+              .stats-row { display: flex; gap: 10px; margin-bottom: 20px; }
+              .stat-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 14px; flex: 1; text-align: center; }
+              .stat-card .val { font-size: 18px; font-weight: 800; color: #1e293b; }
+              .stat-card .lbl { font-size: 10px; font-weight: 700; text-transform: uppercase; color: #64748b; }
+              table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px; }
+              th { background: #f1f5f9; padding: 8px 10px; text-align: left; font-weight: 700; border-bottom: 2px solid #cbd5e1; font-size: 11px; text-transform: uppercase; color: #475569; }
+              td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+              tr:nth-child(even) { background-color: #fafbfc; }
+              .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 700; }
+              .status-applied { background: #dbeafe; color: #1e40af; border: 1px solid #bfdbfe; }
+              .status-screening { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+              .status-interview { background: #ede9fe; color: #5b21b6; border: 1px solid #ddd6fe; }
+              .status-selected { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+              .status-rejected { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+              .print-btn-bar { margin-bottom: 20px; display: flex; justify-content: flex-end; }
+              .btn-print { background: #4f46e5; color: white; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 700; cursor: pointer; }
+              @media print {
+                .print-btn-bar { display: none !important; }
+                body { padding: 0; }
+              }
+            </style>
+          </head>
+          <body>
+            <div class="print-btn-bar">
+              <button class="btn-print" onclick="window.print()">🖨️ Print or Save as PDF</button>
+            </div>
+            <div class="header">
+              <div class="brand">
+                <div>
+                  <div class="brand-title">RecruitPro HR CRM</div>
+                  <div class="brand-sub">Comprehensive Candidate Pipeline & Recruitment Report</div>
+                </div>
+              </div>
+              <div class="meta-box">
+                <div><strong>Export Date:</strong> ${new Date().toLocaleString()}</div>
+                <div><strong>Total Candidates:</strong> ${list.length}</div>
+              </div>
+            </div>
+
+            <table>
+              <thead>
+                <tr>
+                  <th style="width: 30px;">#</th>
+                  <th>Candidate Name</th>
+                  <th>Target Role</th>
+                  <th>Contact Details</th>
+                  <th style="text-align: center;">Exp</th>
+                  <th>Key Skills</th>
+                  <th>Pipeline Status</th>
+                  <th>Interview Schedule</th>
+                  <th style="text-align: center;">Resume</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsHtml}
+              </tbody>
+            </table>
+          </body>
+          </html>
+        `;
+
+        win.document.open();
+        win.document.write(html);
+        win.document.close();
+        this.toast.success('PDF document generated! Click Print to save as PDF.');
+      },
+      error: () => {
+        this.isExporting = false;
+        this.cdr.markForCheck();
+        this.toast.error('Failed to generate PDF document.');
+      }
+    });
+  }
+
+  // Quick view resume from table
+  viewCandidateResume(candidate: Candidate, event?: MouseEvent): void {
+    if (event) event.stopPropagation();
+    if (!candidate.resumeData) {
+      this.toast.info(`No resume uploaded for ${candidate.fullName}.`);
+      return;
+    }
+    const win = window.open();
+    if (win) {
+      win.document.write(`<iframe src="${candidate.resumeData}" frameborder="0" style="border:0; top:0px; left:0px; bottom:0px; right:0px; width:100%; height:100%;" allowfullscreen></iframe>`);
+      win.document.title = candidate.resumeName || `${candidate.fullName} Resume`;
+    }
+  }
+}

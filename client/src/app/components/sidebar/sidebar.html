@@ -1,0 +1,73 @@
+<aside class="app-sidebar">
+  
+  <!-- Sidebar Brand Header -->
+  <div class="sidebar-brand">
+    <div class="brand-logo-wrap">
+      <i class="bi bi-people-fill"></i>
+    </div>
+    <div class="brand-info">
+      <span class="brand-name">RecruitPro</span>
+      <span class="brand-tag">HR CRM</span>
+    </div>
+  </div>
+
+  <!-- Navigation Menu Links -->
+  <nav class="sidebar-nav">
+    <div class="nav-section-title">MAIN NAVIGATION</div>
+
+    <a 
+      routerLink="/candidates" 
+      routerLinkActive="active" 
+      [routerLinkActiveOptions]="{ exact: false }"
+      class="nav-item">
+      <i class="bi bi-person-lines-fill nav-icon"></i>
+      <span class="nav-text">Candidates</span>
+    </a>
+
+    <a 
+      routerLink="/templates" 
+      routerLinkActive="active" 
+      class="nav-item">
+      <i class="bi bi-file-earmark-richtext-fill nav-icon"></i>
+      <span class="nav-text">Templates</span>
+      <span class="nav-badge">Email</span>
+    </a>
+
+    <a 
+      routerLink="/interviews" 
+      routerLinkActive="active" 
+      class="nav-item">
+      <i class="bi bi-calendar2-check-fill nav-icon"></i>
+      <span class="nav-text">Interviews</span>
+      <span class="nav-badge-meet">Meet</span>
+    </a>
+
+    <a 
+      routerLink="/add-list" 
+      routerLinkActive="active" 
+      class="nav-item">
+      <i class="bi bi-list-check nav-icon"></i>
+      <span class="nav-text">Add List</span>
+    </a>
+
+    <div class="nav-section-title">COMMUNICATION</div>
+
+    <div class="nav-item disabled" title="WhatsApp Messaging (Coming soon in next update)">
+      <i class="bi bi-whatsapp nav-icon whatsapp-icon"></i>
+      <span class="nav-text">WhatsApp</span>
+      <span class="badge-coming-soon">Soon</span>
+    </div>
+  </nav>
+
+  <!-- Recruiter Profile Footer -->
+  <div class="sidebar-footer">
+    <div class="user-avatar">
+      <i class="bi bi-shield-lock-fill"></i>
+    </div>
+    <div class="user-meta">
+      <span class="user-title">HR Recruiter</span>
+      <span class="user-status"><span class="status-dot"></span> Online</span>
+    </div>
+  </div>
+
+</aside>

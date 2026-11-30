@@ -1,0 +1,348 @@
+<div class="crm-shell">
+  
+  <!-- Left Reusable Sidebar -->
+  <app-sidebar></app-sidebar>
+
+  <!-- Right Content View -->
+  <div class="shell-content">
+    
+    <!-- Top Header -->
+    <header class="content-header">
+      <div class="header-left">
+        <h1 class="page-title">Email Templates</h1>
+        <p class="page-subtitle">Create and manage position-specific email formats (Telecaller, Site Engineer, Developer, etc.) with custom images and content.</p>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="btn btn-primary" (click)="openAddModal()">
+          <i class="bi bi-plus-lg"></i>
+          <span>Create New Template</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="page-body">
+
+      <!-- Position Filter Pills -->
+      <div class="position-filter-bar">
+        <span class="filter-title">Filter by Position:</span>
+        <button 
+          type="button" 
+          class="pos-chip" 
+          [class.active]="selectedPosition === 'ALL'" 
+          (click)="filterByPosition('ALL')">
+          All ({{ templates.length }})
+        </button>
+        @for (pos of availablePositions; track pos) {
+          <button 
+            type="button" 
+            class="pos-chip" 
+            [class.active]="selectedPosition === pos" 
+            (click)="filterByPosition(pos)">
+            {{ pos }}
+          </button>
+        }
+      </div>
+
+      <!-- Loading State -->
+      @if (isLoading) {
+        <div class="loading-state">
+          <div class="spinner-large"></div>
+          <p>Loading templates...</p>
+        </div>
+      }
+
+      <!-- Empty State -->
+      @if (!isLoading && templates.length === 0) {
+        <div class="empty-state">
+          <div class="empty-icon">
+            <i class="bi bi-file-earmark-richtext"></i>
+          </div>
+          <h3>No Templates Found</h3>
+          <p>Create your first custom email template for positions like Telecaller, Site Engineer, or Developer.</p>
+          <button type="button" class="btn btn-primary" (click)="openAddModal()">
+            <i class="bi bi-plus-lg"></i> Create Template
+          </button>
+        </div>
+      }
+
+      <!-- Template Cards Grid (Clicking card opens Edit modal) -->
+      @if (!isLoading && templates.length > 0) {
+        <div class="templates-grid">
+          @for (template of templates; track template.id) {
+            <div class="template-card clickable-card" (click)="openEditModal(template)" title="Click to edit template">
+              
+              <!-- Card Image Banner -->
+              @if (template.imageUrl) {
+                <div class="card-banner-wrap">
+                  <img [src]="template.imageUrl" [alt]="template.templateName" class="card-banner-img" />
+                  <span class="badge-role-floating">{{ template.position }}</span>
+                </div>
+              } @else {
+                <div class="card-banner-placeholder">
+                  <i class="bi bi-card-image"></i>
+                  <span class="badge-role-floating">{{ template.position }}</span>
+                </div>
+              }
+
+              <!-- Card Body -->
+              <div class="card-body-content">
+                <div class="card-title-row">
+                  <h3 class="template-name">{{ template.templateName }}</h3>
+                </div>
+
+                <div class="template-subject">
+                  <i class="bi bi-envelope"></i>
+                  <span>{{ template.subject }}</span>
+                </div>
+
+                @if (template.description) {
+                  <p class="template-desc">{{ template.description }}</p>
+                }
+
+                <div class="template-body-snippet">
+                  <div class="snippet-label">Content Preview:</div>
+                  <div class="snippet-text">{{ template.content }}</div>
+                </div>
+
+                <div class="card-footer-actions">
+                  <button type="button" class="btn btn-sm btn-outline-primary" (click)="openEditModal(template); $event.stopPropagation()">
+                    <i class="bi bi-pencil-square"></i> Edit Template
+                  </button>
+                  <button type="button" class="btn-icon danger" (click)="confirmDelete(template); $event.stopPropagation()" title="Delete Template">
+                    <i class="bi bi-trash3-fill"></i>
+                  </button>
+                </div>
+              </div>
+
+            </div>
+          }
+        </div>
+      }
+
+    </main>
+
+  </div>
+
+  <!-- Create / Edit Template Modal (No backdrop click dismiss) -->
+  @if (showFormModal) {
+    <div class="modal-backdrop">
+      <div class="modal-container template-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+        
+        <div class="modal-header">
+          <div class="modal-title">
+            <i class="bi bi-file-earmark-richtext-fill text-primary"></i>
+            {{ editingTemplate ? 'Edit Email Template' : 'Create New Email Template' }}
+          </div>
+          <!-- Highly visible red circular close button -->
+          <button type="button" class="modal-close-btn" (click)="showFormModal = false" aria-label="Close" title="Close modal">
+            ✕
+          </button>
+        </div>
+
+        <form [formGroup]="templateForm" (ngSubmit)="saveTemplate()" class="modal-form">
+          <div class="modal-body">
+            
+            <!-- Target Position Dropdown (Managed centrally in Add List tab) -->
+            <div class="form-group">
+              <label class="form-label" for="posCombo">
+                Target Job Position <span class="required">*</span>
+              </label>
+              <select 
+                id="posCombo"
+                class="form-select"
+                formControlName="position">
+                @for (pos of masterList.positions(); track pos) {
+                  <option [value]="pos">{{ pos }}</option>
+                }
+              </select>
+              <span class="form-hint">Matches emails automatically when sending to candidates in this role. Manage positions in the "Add List" tab.</span>
+            </div>
+
+            <!-- Template Name / Title -->
+            <div class="form-group">
+              <label class="form-label" for="tplName">
+                Template Title / Name <span class="required">*</span>
+              </label>
+              <input 
+                id="tplName"
+                type="text" 
+                class="form-control" 
+                placeholder="e.g. Telecaller - Interview Invitation & Screening" 
+                formControlName="templateName"
+              />
+            </div>
+
+            <!-- Email Subject -->
+            <div class="form-group">
+              <label class="form-label" for="tplSubj">
+                Email Subject Line <span class="required">*</span>
+              </label>
+              <input 
+                id="tplSubj"
+                type="text" 
+                class="form-control" 
+                placeholder="e.g. Interview Call for Telecaller Role at RecruitPro" 
+                formControlName="subject"
+              />
+            </div>
+
+            <!-- Description / Internal Notes -->
+            <div class="form-group">
+              <label class="form-label" for="tplDesc">
+                Description / Purpose <span class="text-muted">(Optional)</span>
+              </label>
+              <input 
+                id="tplDesc"
+                type="text" 
+                class="form-control" 
+                placeholder="e.g. Sent automatically to Telecaller applicants after resume review" 
+                formControlName="description"
+              />
+            </div>
+
+            <!-- Banner Image Selection from Local Folder -->
+            <div class="form-group">
+              <label class="form-label">
+                <i class="bi bi-image"></i> Template Banner Image <span class="text-muted">(Optional)</span>
+              </label>
+              
+              <div class="image-uploader-box">
+                <!-- Hidden file input accessible across all states -->
+                <input 
+                  #folderFileInput
+                  type="file" 
+                  accept="image/*" 
+                  style="display: none" 
+                  (change)="onFileSelected($event)" 
+                />
+
+                @if (uploadedImageBase64) {
+                  <div class="preview-wrap">
+                    <div class="preview-toolbar">
+                      <div class="banner-status-tag">
+                        <i class="bi bi-check-circle-fill text-success"></i>
+                        <span>Current Banner Image</span>
+                      </div>
+                      <div class="preview-btn-group">
+                        <button type="button" class="btn btn-sm btn-primary btn-change-pic" (click)="folderFileInput.click()">
+                          <i class="bi bi-folder2-open"></i> Change Picture
+                        </button>
+                        <button type="button" class="btn btn-sm btn-tomato" (click)="removeImage()">
+                          <i class="bi bi-trash3-fill"></i> Remove
+                        </button>
+                      </div>
+                    </div>
+
+                    <div class="preview-image-container" (click)="folderFileInput.click()" title="Click to choose a different picture from your folder">
+                      <img [src]="uploadedImageBase64" alt="Uploaded Banner" class="uploaded-img-preview" />
+                      <div class="img-hover-overlay">
+                        <i class="bi bi-camera-fill"></i>
+                        <span>Click to Change Picture</span>
+                      </div>
+                    </div>
+                  </div>
+                } @else {
+                  <div class="upload-dropzone">
+                    <div class="folder-picker-hero">
+                      <i class="bi bi-folder-symlink-fill folder-big-icon"></i>
+                      <div class="folder-picker-text">
+                        <strong class="folder-title">Select Banner Image from Computer Folder</strong>
+                        <p class="upload-prompt">Choose any JPG, PNG, or WebP graphic banner from your local folders</p>
+                      </div>
+                    </div>
+
+                    <button type="button" class="btn btn-primary btn-choose-folder" (click)="folderFileInput.click()">
+                      <i class="bi bi-folder2-open"></i> Choose Image from Folder
+                    </button>
+
+                    <div class="or-divider">
+                      <span>or paste image web URL</span>
+                    </div>
+
+                    <input 
+                      type="url" 
+                      class="form-control input-sm url-input" 
+                      placeholder="https://example.com/images/banner.jpg" 
+                      formControlName="imageUrl"
+                      (change)="uploadedImageBase64 = templateForm.get('imageUrl')?.value"
+                    />
+                  </div>
+                }
+              </div>
+            </div>
+
+            <!-- Content / Body -->
+            <div class="form-group">
+              <div class="content-header-row">
+                <label class="form-label" for="tplContent">
+                  Email Body Content <span class="required">*</span>
+                </label>
+                <div class="token-buttons">
+                  <span class="token-title">Insert Tag:</span>
+                  <button type="button" class="btn-token" (click)="insertToken('{{candidateName}}')">+ Name</button>
+                  <button type="button" class="btn-token" (click)="insertToken('{{position}}')">+ Role</button>
+                  <button type="button" class="btn-token" (click)="insertToken('{{phone}}')">+ Phone</button>
+                </div>
+              </div>
+              <textarea 
+                id="tplContent"
+                rows="7" 
+                class="form-control content-textarea" 
+                [placeholder]="'Dear {{candidateName}},&#10;&#10;We are pleased to invite you for an interview...'" 
+                formControlName="content">
+              </textarea>
+            </div>
+
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-tomato btn-cancel" (click)="showFormModal = false" [disabled]="isSaving">
+              Cancel
+            </button>
+            <button type="submit" class="btn btn-primary" [disabled]="isSaving">
+              @if (isSaving) {
+                <span class="spinner-border spinner-border-sm"></span> Saving...
+              } @else {
+                <i class="bi bi-check2-circle"></i> {{ editingTemplate ? 'Update Template' : 'Save Template' }}
+              }
+            </button>
+          </div>
+        </form>
+
+      </div>
+    </div>
+  }
+
+  <!-- Delete Confirmation Modal (Tomato Color) -->
+  @if (showDeleteModal && templateToDelete) {
+    <div class="modal-backdrop">
+      <div class="modal-container delete-dialog" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div class="modal-title text-danger">
+            <i class="bi bi-exclamation-triangle-fill"></i> Delete Template?
+          </div>
+          <button type="button" class="modal-close-btn" (click)="showDeleteModal = false" aria-label="Close" title="Close modal">
+            ✕
+          </button>
+        </div>
+
+        <div class="modal-body delete-content-body">
+          <p>Are you sure you want to delete template <strong>{{ templateToDelete.templateName }}</strong>? This action cannot be undone.</p>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-cancel" (click)="showDeleteModal = false" [disabled]="isDeleting">Cancel</button>
+          <button type="button" class="btn btn-tomato" (click)="executeDelete()" [disabled]="isDeleting">
+            @if (isDeleting) { Deleting... } @else { Confirm Delete }
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Toast Notification Overlay -->
+  <app-toast-container></app-toast-container>
+
+</div>

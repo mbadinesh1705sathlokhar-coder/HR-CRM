@@ -1,0 +1,182 @@
+<!-- Backdrop without dismiss on click -->
+<div class="modal-backdrop">
+  <div class="modal-container interview-modal" role="dialog" aria-modal="true">
+    
+    <!-- Header -->
+    <div class="modal-header">
+      <div class="modal-title">
+        <i class="bi bi-calendar2-check-fill text-primary"></i>
+        <span>Schedule Interview</span>
+      </div>
+      <button type="button" class="modal-close-btn" (click)="close.emit()" aria-label="Close" title="Close modal">
+        ✕
+      </button>
+    </div>
+
+    <!-- Candidate Summary Badge -->
+    <div class="modal-body">
+      @if (candidate) {
+        <div class="candidate-tag-banner">
+          <div class="candidate-tag-avatar">
+            <i class="bi bi-person-fill"></i>
+          </div>
+          <div class="candidate-tag-info">
+            <div class="candidate-tag-name">
+              <strong>{{ candidate.fullName }}</strong>
+              <span class="role-badge">{{ candidate.jobPosition }}</span>
+            </div>
+            <div class="candidate-tag-contact">
+              <span><i class="bi bi-envelope"></i> {{ candidate.email }}</span>
+              <span><i class="bi bi-telephone"></i> {{ candidate.phone }}</span>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- Platform Selection (Microsoft Teams / Google Meet / Zoom) -->
+      <div class="form-section">
+        <label class="form-label">
+          <i class="bi bi-broadcast"></i> Select Video Meeting App:
+        </label>
+        <div class="platform-selector-grid">
+          @for (p of platforms; track p.id) {
+            <button
+              type="button"
+              class="platform-card"
+              [class.active]="platform === p.id"
+              [ngClass]="p.brandClass"
+              (click)="selectPlatform(p.id)">
+              <div class="platform-icon">
+                @if (p.id === 'Microsoft Teams') {
+                  <i class="bi bi-microsoft"></i>
+                } @else if (p.id === 'Google Meet') {
+                  <i class="bi bi-camera-video-fill"></i>
+                } @else {
+                  <i class="bi bi-camera-reels-fill"></i>
+                }
+              </div>
+              <div class="platform-details">
+                <span class="platform-name">{{ p.label }}</span>
+                <span class="platform-desc">
+                  @if (p.id === 'Microsoft Teams') {
+                    Microsoft Office 365 Teams Meeting
+                  } @else if (p.id === 'Google Meet') {
+                    Google Workspace Video Meeting
+                  } @else {
+                    Zoom Cloud Meeting
+                  }
+                </span>
+              </div>
+              <div class="radio-check">
+                <i class="bi" [ngClass]="platform === p.id ? 'bi-check-circle-fill' : 'bi-circle'"></i>
+              </div>
+            </button>
+          }
+        </div>
+      </div>
+
+      <!-- Date, Time and Duration -->
+      <div class="grid-3 form-section">
+        <div class="form-group">
+          <label class="form-label" for="intDate">
+            <i class="bi bi-calendar3"></i> Interview Date <span class="required">*</span>
+          </label>
+          <input
+            id="intDate"
+            type="date"
+            class="form-control"
+            [(ngModel)]="interviewDate"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="intTime">
+            <i class="bi bi-clock"></i> Interview Time <span class="required">*</span>
+          </label>
+          <input
+            id="intTime"
+            type="time"
+            class="form-control"
+            [(ngModel)]="interviewTime"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="intDuration">
+            <i class="bi bi-stopwatch"></i> Duration
+          </label>
+          <select id="intDuration" class="form-select" [(ngModel)]="duration">
+            @for (dur of durations; track dur) {
+              <option [value]="dur">{{ dur }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <!-- Generated Meeting Link -->
+      <div class="form-group form-section">
+        <div class="label-row">
+          <label class="form-label" for="intLink">
+            <i class="bi bi-link-45deg"></i> Meeting Link
+          </label>
+          <button type="button" class="btn-refresh-link" (click)="generateLink()" title="Generate new meeting link">
+            <i class="bi bi-arrow-repeat"></i> Regenerate Link
+          </button>
+        </div>
+        <div class="input-with-icon">
+          <span class="input-prefix-icon">
+            @if (platform === 'Microsoft Teams') {
+              <i class="bi bi-microsoft text-teams"></i>
+            } @else if (platform === 'Google Meet') {
+              <i class="bi bi-camera-video-fill text-meet"></i>
+            } @else {
+              <i class="bi bi-camera-reels text-zoom"></i>
+            }
+          </span>
+          <input
+            id="intLink"
+            type="text"
+            class="form-control with-icon"
+            [(ngModel)]="meetingLink"
+            placeholder="Meeting link will be auto-generated or paste here..."
+          />
+        </div>
+        <span class="form-hint">
+          Recruiters and candidates can join directly using this link.
+        </span>
+      </div>
+
+      <!-- Agenda / Recruiter Notes -->
+      <div class="form-group form-section">
+        <label class="form-label" for="intNotes">
+          <i class="bi bi-card-text"></i> Interview Agenda / Private Notes <span class="text-muted">(Optional)</span>
+        </label>
+        <textarea
+          id="intNotes"
+          rows="3"
+          class="form-control"
+          placeholder="e.g. Round 1 Technical Screening: Review portfolio, JavaScript/Angular core concepts, system design..."
+          [(ngModel)]="notes">
+        </textarea>
+      </div>
+
+    </div>
+
+    <!-- Footer -->
+    <div class="modal-footer">
+      <button type="button" class="btn btn-tomato btn-cancel" (click)="close.emit()" [disabled]="isSubmitting">
+        Cancel
+      </button>
+      <button type="button" class="btn btn-primary" (click)="onSubmit()" [disabled]="isSubmitting">
+        @if (isSubmitting) {
+          <span class="spinner-border spinner-border-sm"></span> Scheduling...
+        } @else {
+          <i class="bi bi-calendar-plus-fill"></i> Schedule & Tag Candidate
+        }
+      </button>
+    </div>
+
+  </div>
+</div>

@@ -1,0 +1,253 @@
+import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { EmailTemplate } from '../../models/template.model';
+import { TemplateService } from '../../services/template.service';
+import { MasterListService } from '../../services/master-list.service';
+import { ToastService } from '../../services/toast.service';
+import { SidebarComponent } from '../sidebar/sidebar';
+import { ToastContainerComponent } from '../toast-container/toast-container';
+
+@Component({
+  selector: 'app-template-list',
+  standalone: true,
+  imports: [
+    CommonModule,
+    FormsModule,
+    ReactiveFormsModule,
+    SidebarComponent,
+    ToastContainerComponent
+  ],
+  templateUrl: './template-list.html',
+  styleUrls: ['./template-list.css']
+})
+export class TemplateListComponent implements OnInit {
+  private readonly templateService = inject(TemplateService);
+  readonly masterList = inject(MasterListService);
+  private readonly toast = inject(ToastService);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly fb = inject(FormBuilder);
+
+  templates: EmailTemplate[] = [];
+  isLoading = false;
+  selectedPosition = 'ALL';
+
+  // Modal State
+  showFormModal = false;
+  editingTemplate: EmailTemplate | null = null;
+  templateForm!: FormGroup;
+  isSaving = false;
+  uploadedImageBase64: string | null = null;
+
+  // Delete State
+  showDeleteModal = false;
+  templateToDelete: EmailTemplate | null = null;
+  isDeleting = false;
+
+  ngOnInit(): void {
+    this.initForm();
+    this.loadTemplates();
+  }
+
+  private initForm(): void {
+    const defaultPos = this.masterList.getPositions()[0] || 'Telecaller';
+    this.templateForm = this.fb.group({
+      position: [defaultPos, [Validators.required, Validators.minLength(2)]],
+      templateName: ['', [Validators.required, Validators.minLength(3)]],
+      subject: ['', [Validators.required, Validators.minLength(3)]],
+      description: [''],
+      content: ['', [Validators.required, Validators.minLength(10)]],
+      imageUrl: ['']
+    });
+  }
+
+  loadTemplates(): void {
+    this.isLoading = true;
+    this.cdr.markForCheck();
+
+    this.templateService.getTemplates(this.selectedPosition).subscribe({
+      next: (res) => {
+        this.templates = res.data || [];
+        this.isLoading = false;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.isLoading = false;
+        this.toast.error('Failed to load email templates.');
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  filterByPosition(pos: string): void {
+    this.selectedPosition = pos;
+    this.loadTemplates();
+  }
+
+  get availablePositions(): string[] {
+    const set = new Set<string>();
+    this.masterList.positions().forEach(p => set.add(p));
+    this.templates.forEach(t => {
+      if (t.position) set.add(t.position);
+    });
+    return Array.from(set);
+  }
+
+  // Open Add Modal
+  openAddModal(): void {
+    this.editingTemplate = null;
+    this.uploadedImageBase64 = null;
+    const defaultPos = this.masterList.getPositions()[0] || 'Telecaller';
+    this.templateForm.reset({
+      position: defaultPos,
+      templateName: '',
+      subject: '',
+      description: '',
+      content: 'Dear {{candidateName}},\n\nThank you for applying for the {{position}} role at RecruitPro.\n\nWe would like to invite you for an interview.\n\nBest regards,\nRecruitment Team',
+      imageUrl: ''
+    });
+    this.showFormModal = true;
+    this.cdr.markForCheck();
+  }
+
+  // Open Edit Modal
+  openEditModal(template: EmailTemplate): void {
+    this.editingTemplate = template;
+    this.uploadedImageBase64 = template.imageUrl || null;
+
+    if (template.position) {
+      this.masterList.addPosition(template.position);
+    }
+
+    this.templateForm.patchValue({
+      position: template.position,
+      templateName: template.templateName,
+      subject: template.subject,
+      description: template.description || '',
+      content: template.content,
+      imageUrl: template.imageUrl || ''
+    });
+    this.showFormModal = true;
+    this.cdr.markForCheck();
+  }
+
+  setPosition(pos: string): void {
+    this.templateForm.patchValue({ position: pos });
+  }
+
+  insertToken(token: string): void {
+    const current = this.templateForm.get('content')?.value || '';
+    this.templateForm.patchValue({ content: current + ' ' + token });
+  }
+
+  // Handle Image File Upload from Computer Folder
+  onFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (input.files && input.files[0]) {
+      const file = input.files[0];
+
+      if (file.size > 8 * 1024 * 1024) {
+        this.toast.error('Image size must be less than 8MB.');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const base64 = e.target?.result as string;
+        this.uploadedImageBase64 = base64;
+        this.templateForm.patchValue({ imageUrl: base64 });
+        this.toast.success(`Banner image "${file.name}" loaded successfully!`);
+        this.cdr.markForCheck();
+      };
+      reader.readAsDataURL(file);
+    }
+  }
+
+  removeImage(): void {
+    this.uploadedImageBase64 = null;
+    this.templateForm.patchValue({ imageUrl: '' });
+    this.toast.info('Banner image removed.');
+    this.cdr.markForCheck();
+  }
+
+  saveTemplate(): void {
+    if (this.templateForm.invalid) {
+      this.templateForm.markAllAsTouched();
+      this.toast.error('Please complete all required fields.');
+      return;
+    }
+
+    this.isSaving = true;
+    this.cdr.markForCheck();
+
+    const formVal = this.templateForm.value;
+    const payload: Partial<EmailTemplate> = {
+      position: formVal.position.trim(),
+      templateName: formVal.templateName.trim(),
+      subject: formVal.subject.trim(),
+      description: formVal.description?.trim() || null,
+      content: formVal.content.trim(),
+      imageUrl: this.uploadedImageBase64 || formVal.imageUrl?.trim() || null
+    };
+
+    if (this.editingTemplate?.id) {
+      this.templateService.updateTemplate(this.editingTemplate.id, payload).subscribe({
+        next: () => {
+          this.isSaving = false;
+          this.showFormModal = false;
+          this.toast.success(`Template "${payload.templateName}" updated!`);
+          this.loadTemplates();
+          this.cdr.markForCheck();
+        },
+        error: (err) => {
+          this.isSaving = false;
+          this.toast.error(err.error?.message || 'Failed to update template.');
+          this.cdr.markForCheck();
+        }
+      });
+    } else {
+      this.templateService.createTemplate(payload).subscribe({
+        next: () => {
+          this.isSaving = false;
+          this.showFormModal = false;
+          this.toast.success(`Template "${payload.templateName}" created successfully!`);
+          this.loadTemplates();
+          this.cdr.markForCheck();
+        },
+        error: (err) => {
+          this.isSaving = false;
+          this.toast.error(err.error?.message || 'Failed to create template.');
+          this.cdr.markForCheck();
+        }
+      });
+    }
+  }
+
+  confirmDelete(template: EmailTemplate): void {
+    this.templateToDelete = template;
+    this.showDeleteModal = true;
+    this.cdr.markForCheck();
+  }
+
+  executeDelete(): void {
+    if (!this.templateToDelete?.id) return;
+    this.isDeleting = true;
+    this.cdr.markForCheck();
+
+    this.templateService.deleteTemplate(this.templateToDelete.id).subscribe({
+      next: () => {
+        this.isDeleting = false;
+        this.showDeleteModal = false;
+        this.toast.success(`Template "${this.templateToDelete?.templateName}" deleted.`);
+        this.templateToDelete = null;
+        this.loadTemplates();
+        this.cdr.markForCheck();
+      },
+      error: (err) => {
+        this.isDeleting = false;
+        this.toast.error(err.error?.message || 'Failed to delete template.');
+        this.cdr.markForCheck();
+      }
+    });
+  }
+}

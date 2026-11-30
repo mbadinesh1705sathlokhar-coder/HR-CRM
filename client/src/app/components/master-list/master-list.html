@@ -1,0 +1,308 @@
+<div class="crm-shell">
+  
+  <!-- Left Navigation Sidebar -->
+  <app-sidebar></app-sidebar>
+
+  <!-- Right Content View -->
+  <div class="shell-content">
+    
+    <!-- Top Header -->
+    <header class="content-header">
+      <div class="header-left">
+        <h1 class="page-title">Add List & Master Options</h1>
+        <p class="page-subtitle">Centrally configure and manage options for Job Positions, Target Roles, and Skills used across all forms and dropdowns.</p>
+      </div>
+
+      <div class="header-nav-tabs">
+        <button 
+          type="button" 
+          class="tab-btn" 
+          [class.active]="activeTab === 'positions'" 
+          (click)="activeTab = 'positions'">
+          <i class="bi bi-briefcase-fill"></i> Job Positions ({{ masterList.positions().length }})
+        </button>
+        <button 
+          type="button" 
+          class="tab-btn" 
+          [class.active]="activeTab === 'skills'" 
+          (click)="activeTab = 'skills'">
+          <i class="bi bi-tools"></i> Skills ({{ masterList.skills().length }})
+        </button>
+        <button 
+          type="button" 
+          class="tab-btn" 
+          [class.active]="activeTab === 'statuses'" 
+          (click)="activeTab = 'statuses'">
+          <i class="bi bi-funnel-fill"></i> Pipeline Statuses ({{ masterList.statuses().length }})
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="page-body">
+
+      <!-- ==========================================
+           TAB 1: Job Positions / Target Roles
+           ========================================== -->
+      @if (activeTab === 'positions') {
+        <section class="master-card">
+          <div class="card-header-bar">
+            <div>
+              <h2 class="section-title">Job Position / Target Role Master List</h2>
+              <p class="section-desc">These options populate the <strong>"Job Position / Target Role"</strong> dropdown in Candidate and Template forms.</p>
+            </div>
+          </div>
+
+          <!-- Add New Position Input -->
+          <div class="add-bar">
+            <div class="input-wrap">
+              <i class="bi bi-plus-circle input-icon"></i>
+              <input
+                type="text"
+                class="form-control"
+                placeholder="Enter new role (e.g. Telecaller, Site Engineer, Purchase)..."
+                [(ngModel)]="newPosition"
+                (keyup.enter)="addPosition()"
+              />
+            </div>
+            <button type="button" class="btn btn-primary" (click)="addPosition()">
+              <i class="bi bi-plus-lg"></i> Add Position
+            </button>
+          </div>
+
+          <!-- Positions Table -->
+          <div class="items-table-wrap">
+            <table class="items-table">
+              <thead>
+                <tr>
+                  <th style="width: 60px;">#</th>
+                  <th>Position Title</th>
+                  <th style="width: 160px; text-align: right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (pos of masterList.positions(); track pos; let idx = $index) {
+                  <tr class="item-row">
+                    <td class="col-num">{{ idx + 1 }}</td>
+                    
+                    <td>
+                      @if (editingPosition === pos) {
+                        <div class="inline-edit-box">
+                          <input 
+                            type="text" 
+                            class="form-control input-sm" 
+                            [(ngModel)]="editPositionValue" 
+                            (keyup.enter)="saveEditPosition(pos)" 
+                            autofocus 
+                          />
+                          <button type="button" class="btn btn-sm btn-primary" (click)="saveEditPosition(pos)">
+                            Save
+                          </button>
+                          <button type="button" class="btn btn-sm btn-tomato" (click)="cancelEditPosition()">
+                            Cancel
+                          </button>
+                        </div>
+                      } @else {
+                        <div class="item-name-cell">
+                          <span class="item-title">{{ pos }}</span>
+                          <span class="badge badge-pos">Active Option</span>
+                        </div>
+                      }
+                    </td>
+
+                    <td style="text-align: right;">
+                      <div class="row-actions">
+                        @if (editingPosition !== pos) {
+                          <button 
+                            type="button" 
+                            class="btn-action edit" 
+                            (click)="startEditPosition(pos)" 
+                            title="Edit Position Name">
+                            <i class="bi bi-pencil-fill"></i> Edit
+                          </button>
+                          <button 
+                            type="button" 
+                            class="btn-action btn-tomato" 
+                            (click)="deletePosition(pos)" 
+                            title="Delete Position">
+                            <i class="bi bi-trash3-fill"></i> Delete
+                          </button>
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+
+      <!-- ==========================================
+           TAB 2: Skills Master List
+           ========================================== -->
+      @if (activeTab === 'skills') {
+        <section class="master-card">
+          <div class="card-header-bar">
+            <div>
+              <h2 class="section-title">Candidate Skills Master List</h2>
+              <p class="section-desc">Manage skills available for candidate profiles and screening assessments.</p>
+            </div>
+          </div>
+
+          <!-- Add New Skill Input -->
+          <div class="add-bar">
+            <div class="input-wrap">
+              <i class="bi bi-tools input-icon"></i>
+              <input
+                type="text"
+                class="form-control"
+                placeholder="Enter new skill (e.g. Purchase, Negotiation, React, MySQL)..."
+                [(ngModel)]="newSkill"
+                (keyup.enter)="addSkill()"
+              />
+            </div>
+            <button type="button" class="btn btn-primary" (click)="addSkill()">
+              <i class="bi bi-plus-lg"></i> Add Skill
+            </button>
+          </div>
+
+          <!-- Skills Badges Grid -->
+          <div class="skills-grid-box">
+            @for (sk of masterList.skills(); track sk) {
+              <div class="skill-card">
+                @if (editingSkill === sk) {
+                  <div class="inline-edit-box">
+                    <input type="text" class="form-control input-sm" [(ngModel)]="editSkillValue" (keyup.enter)="saveEditSkill(sk)" autofocus />
+                    <button type="button" class="btn btn-sm btn-primary" (click)="saveEditSkill(sk)">Save</button>
+                    <button type="button" class="btn btn-sm btn-tomato" (click)="cancelEditSkill()">Cancel</button>
+                  </div>
+                } @else {
+                  <span class="skill-text">{{ sk }}</span>
+                  <div class="skill-actions">
+                    <button type="button" class="btn-icon-sub" (click)="startEditSkill(sk)" title="Edit">
+                      <i class="bi bi-pencil-fill"></i>
+                    </button>
+                    <button type="button" class="btn-icon-sub btn-tomato" (click)="deleteSkill(sk)" title="Delete">
+                      <i class="bi bi-trash3-fill"></i>
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </section>
+      }
+
+      <!-- ==========================================
+           TAB 3: Pipeline Statuses / Recruitment Stages
+           ========================================== -->
+      @if (activeTab === 'statuses') {
+        <section class="master-card">
+          <div class="card-header-bar">
+            <div>
+              <h2 class="section-title">Pipeline Statuses / Recruitment Stages Master List</h2>
+              <p class="section-desc">Manage candidate lifecycle stages (e.g. Applied, Screening, Interview, Selected, Rejected, or custom stages). These dynamically populate all filters, status dropdowns, and candidate stage steppers.</p>
+            </div>
+          </div>
+
+          <!-- Add New Status Input -->
+          <div class="add-bar">
+            <div class="input-wrap">
+              <i class="bi bi-funnel input-icon"></i>
+              <input
+                type="text"
+                class="form-control"
+                placeholder="Enter new stage (e.g. Shortlisted, Technical Round, Offer Sent, Onboarding)..."
+                [(ngModel)]="newStatus"
+                (keyup.enter)="addStatus()"
+              />
+            </div>
+            <button type="button" class="btn btn-primary" (click)="addStatus()">
+              <i class="bi bi-plus-lg"></i> Add Status
+            </button>
+          </div>
+
+          <!-- Statuses Table -->
+          <div class="items-table-wrap">
+            <table class="items-table">
+              <thead>
+                <tr>
+                  <th style="width: 60px;">#</th>
+                  <th>Status / Recruitment Stage</th>
+                  <th style="width: 160px; text-align: right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (st of masterList.statuses(); track st; let idx = $index) {
+                  <tr class="item-row">
+                    <td class="col-num">{{ idx + 1 }}</td>
+                    
+                    <td>
+                      @if (editingStatus === st) {
+                        <div class="inline-edit-box">
+                          <input 
+                            type="text" 
+                            class="form-control input-sm" 
+                            [(ngModel)]="editStatusValue" 
+                            (keyup.enter)="saveEditStatus(st)" 
+                            autofocus 
+                          />
+                          <button type="button" class="btn btn-sm btn-primary" (click)="saveEditStatus(st)">
+                            Save
+                          </button>
+                          <button type="button" class="btn btn-sm btn-tomato" (click)="cancelEditStatus()">
+                            Cancel
+                          </button>
+                        </div>
+                      } @else {
+                        <div class="item-name-cell">
+                          <span class="item-title">{{ st }}</span>
+                          <span class="badge" [ngClass]="{
+                            'badge-applied': st.toLowerCase() === 'applied',
+                            'badge-screening': st.toLowerCase() === 'screening',
+                            'badge-interview': st.toLowerCase() === 'interview',
+                            'badge-selected': st.toLowerCase() === 'selected',
+                            'badge-rejected': st.toLowerCase() === 'rejected',
+                            'badge-pos': !['applied', 'screening', 'interview', 'selected', 'rejected'].includes(st.toLowerCase())
+                          }">{{ st }}</span>
+                        </div>
+                      }
+                    </td>
+
+                    <td style="text-align: right;">
+                      <div class="row-actions">
+                        @if (editingStatus !== st) {
+                          <button 
+                            type="button" 
+                            class="btn-action edit" 
+                            (click)="startEditStatus(st)" 
+                            title="Edit Status Name">
+                            <i class="bi bi-pencil-fill"></i> Edit
+                          </button>
+                          <button 
+                            type="button" 
+                            class="btn-action btn-tomato" 
+                            (click)="deleteStatus(st)" 
+                            title="Delete Status">
+                            <i class="bi bi-trash3-fill"></i> Delete
+                          </button>
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+
+    </main>
+
+  </div>
+
+  <!-- Toast Notification Overlay -->
+  <app-toast-container></app-toast-container>
+
+</div>

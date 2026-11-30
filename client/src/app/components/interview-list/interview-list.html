@@ -1,0 +1,454 @@
+<div class="crm-shell">
+  
+  <!-- Left Navigation Sidebar -->
+  <app-sidebar></app-sidebar>
+
+  <!-- Right Content View -->
+  <div class="shell-content">
+    
+    <!-- Microsoft Teams / Outlook Style Calendar Toolbar (As shown in screenshot) -->
+    <header class="calendar-top-bar">
+      
+      <!-- Left Controls: Today, Arrows, Month/Year -->
+      <div class="cal-nav-group">
+        <button type="button" class="btn-today" (click)="goToToday()">
+          Today
+        </button>
+
+        <div class="cal-nav-arrows">
+          <button type="button" class="btn-arrow" (click)="navigatePrev()" title="Previous">
+            <i class="bi bi-chevron-left"></i>
+          </button>
+          <button type="button" class="btn-arrow" (click)="navigateNext()" title="Next">
+            <i class="bi bi-chevron-right"></i>
+          </button>
+        </div>
+
+        <div class="cal-month-title">
+          <span>{{ monthYearTitle }}</span>
+          <i class="bi bi-chevron-down month-chevron"></i>
+        </div>
+      </div>
+
+      <!-- Right Controls: View Switcher (Work week / Week / Day / Month) -->
+      <div class="cal-view-selector">
+        <div class="view-dropdown-wrap">
+          <i class="bi bi-calendar3 view-icon"></i>
+          <select 
+            class="view-select" 
+            [(ngModel)]="viewMode" 
+            (ngModelChange)="setViewMode(viewMode)">
+            <option value="workWeek">Work week</option>
+            <option value="week">Full Week</option>
+            <option value="day">Day</option>
+            <option value="month">Month</option>
+          </select>
+          <i class="bi bi-chevron-down select-chevron"></i>
+        </div>
+      </div>
+
+    </header>
+
+    <!-- Main Calendar Area -->
+    <main class="calendar-viewport">
+      
+      <!-- Loading indicator -->
+      @if (isLoading) {
+        <div class="cal-loading-overlay">
+          <div class="spinner-large"></div>
+          <span>Loading interview schedule...</span>
+        </div>
+      }
+
+      <!-- Calendar Header Row: Day Columns Header (Matches Screenshot: Big Number over Day Name) -->
+      <div class="calendar-header-row" [class.month-header]="viewMode === 'month'">
+        <!-- Empty corner for time column -->
+        <div class="time-axis-spacer"></div>
+
+        <!-- Days Headers -->
+        <div class="days-header-grid" [style.grid-template-columns]="'repeat(' + visibleDays.length + ', 1fr)'">
+          @for (day of visibleDays; track day.dateString) {
+            <div class="day-header-cell" [class.is-today]="day.isToday">
+              <span class="day-number">{{ day.dayNumber }}</span>
+              <span class="day-name">{{ day.dayName }}</span>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- Calendar Body: Work Week / Week / Day Views with Hourly Grid -->
+      @if (viewMode !== 'month') {
+        <div class="calendar-scroll-body">
+          <div class="calendar-grid-container">
+            
+            <!-- Left Time Column (8 AM to 7 PM) -->
+            <div class="time-axis-column">
+              @for (hour of timeSlots; track hour) {
+                <div class="time-axis-cell">
+                  <span class="time-label">{{ formatHourDisplay(hour) }}</span>
+                </div>
+              }
+            </div>
+
+            <!-- Day Columns Grid -->
+            <div class="calendar-columns-grid" [style.grid-template-columns]="'repeat(' + visibleDays.length + ', 1fr)'">
+              @for (day of visibleDays; track day.dateString) {
+                <div class="calendar-day-column" [class.is-today-col]="day.isToday">
+                  
+                  @for (hour of timeSlots; track hour) {
+                    <div 
+                      class="calendar-hour-slot" 
+                      (click)="onSlotClick(day, hour)"
+                      title="Click to schedule an interview at {{ formatHourDisplay(hour) }}">
+                      
+                      <!-- Events scheduled at this date & hour -->
+                      @for (inv of getInterviewsForSlot(day.dateString, hour); track inv.id) {
+                        <div 
+                          class="calendar-event-card" 
+                          [ngClass]="{
+                            'event-teams': inv.platform === 'Microsoft Teams',
+                            'event-meet': inv.platform === 'Google Meet',
+                            'event-zoom': inv.platform === 'Zoom',
+                            'event-completed': inv.status === 'Completed',
+                            'event-cancelled': inv.status === 'Cancelled'
+                          }"
+                          (click)="openEventDetails(inv, $event)"
+                          [title]="inv.candidateName + ' (' + inv.position + ')'">
+                          
+                          <div class="event-time-bar">
+                            <span class="event-icon">
+                              @if (inv.platform === 'Microsoft Teams') {
+                                <i class="bi bi-microsoft"></i>
+                              } @else if (inv.platform === 'Google Meet') {
+                                <i class="bi bi-camera-video-fill"></i>
+                              } @else {
+                                <i class="bi bi-camera-reels-fill"></i>
+                              }
+                            </span>
+                            <span class="event-time">{{ inv.interviewTime }}</span>
+                            <span class="event-duration">({{ inv.duration }})</span>
+                          </div>
+
+                          <div class="event-title">{{ inv.candidateName }}</div>
+                          <div class="event-sub">{{ inv.position }}</div>
+
+                          @if (inv.status !== 'Scheduled') {
+                            <div class="event-status-pill" [class.pill-completed]="inv.status === 'Completed'" [class.pill-cancelled]="inv.status === 'Cancelled'">
+                              {{ inv.status }}
+                            </div>
+                          }
+                        </div>
+                      }
+
+                    </div>
+                  }
+
+                </div>
+              }
+            </div>
+
+          </div>
+        </div>
+      }
+
+      <!-- Full Month Grid View -->
+      @if (viewMode === 'month') {
+        <div class="month-grid-container">
+          @for (day of visibleDays; track day.dateString) {
+            <div class="month-day-cell" [class.is-today-cell]="day.isToday" (click)="onSlotClick(day, 10)">
+              <div class="month-day-top">
+                <span class="month-day-num" [class.today-badge]="day.isToday">{{ day.dayNumber }}</span>
+              </div>
+              
+              <div class="month-events-wrap">
+                @for (inv of getInterviewsForDay(day.dateString); track inv.id) {
+                  <div 
+                    class="month-event-chip"
+                    [ngClass]="{
+                      'event-teams': inv.platform === 'Microsoft Teams',
+                      'event-meet': inv.platform === 'Google Meet',
+                      'event-zoom': inv.platform === 'Zoom'
+                    }"
+                    (click)="openEventDetails(inv, $event)">
+                    <span class="chip-time">{{ inv.interviewTime }}</span>
+                    <span class="chip-name">{{ inv.candidateName }}</span>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+    </main>
+
+  </div>
+
+  <!-- Event Details / Join Meeting Modal -->
+  @if (showEventModal && selectedInterview) {
+    <div class="modal-backdrop">
+      <div class="modal-container event-dialog" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+        
+        <div class="modal-header" [ngClass]="{
+          'header-teams': selectedInterview.platform === 'Microsoft Teams',
+          'header-meet': selectedInterview.platform === 'Google Meet',
+          'header-zoom': selectedInterview.platform === 'Zoom'
+        }">
+          <div class="modal-title">
+            @if (selectedInterview.platform === 'Microsoft Teams') {
+              <i class="bi bi-microsoft"></i> Microsoft Teams Meeting
+            } @else if (selectedInterview.platform === 'Google Meet') {
+              <i class="bi bi-camera-video-fill"></i> Google Meet Video Call
+            } @else {
+              <i class="bi bi-camera-reels-fill"></i> Zoom Meeting
+            }
+          </div>
+          <button type="button" class="modal-close-btn" (click)="showEventModal = false" aria-label="Close" title="Close modal">
+            ✕
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <!-- Candidate Banner -->
+          <div class="event-candidate-hero">
+            <div class="event-avatar">
+              {{ selectedInterview.candidateName.charAt(0).toUpperCase() }}
+            </div>
+            <div class="event-meta-info">
+              <h3 class="event-cand-name">{{ selectedInterview.candidateName }}</h3>
+              <span class="event-cand-role">{{ selectedInterview.position }}</span>
+              <span class="event-cand-email"><i class="bi bi-envelope"></i> {{ selectedInterview.candidateEmail }}</span>
+            </div>
+          </div>
+
+          <!-- Schedule Details -->
+          <div class="event-timing-grid">
+            <div class="timing-box">
+              <i class="bi bi-calendar3"></i>
+              <div>
+                <span class="timing-lbl">Date</span>
+                <strong>{{ selectedInterview.interviewDate }}</strong>
+              </div>
+            </div>
+            <div class="timing-box">
+              <i class="bi bi-clock"></i>
+              <div>
+                <span class="timing-lbl">Time</span>
+                <strong>{{ selectedInterview.interviewTime }} ({{ selectedInterview.duration }})</strong>
+              </div>
+            </div>
+            <div class="timing-box">
+              <i class="bi bi-flag"></i>
+              <div>
+                <span class="timing-lbl">Status</span>
+                <span class="status-badge" [ngClass]="'status-' + selectedInterview.status.toLowerCase()">
+                  {{ selectedInterview.status }}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Notes -->
+          @if (selectedInterview.notes) {
+            <div class="event-notes-card">
+              <span class="notes-lbl"><i class="bi bi-card-text"></i> Interview Agenda / Notes:</span>
+              <p class="notes-val">{{ selectedInterview.notes }}</p>
+            </div>
+          }
+
+          <!-- Direct Join Button -->
+          @if (selectedInterview.meetingLink) {
+            <div class="join-cta-wrap">
+              <a 
+                [href]="selectedInterview.meetingLink" 
+                target="_blank" 
+                rel="noopener noreferrer" 
+                class="btn btn-join-direct"
+                [ngClass]="{
+                  'btn-teams': selectedInterview.platform === 'Microsoft Teams',
+                  'btn-meet': selectedInterview.platform === 'Google Meet',
+                  'btn-zoom': selectedInterview.platform === 'Zoom'
+                }">
+                <i class="bi bi-box-arrow-up-right"></i> Join {{ selectedInterview.platform }} Now
+              </a>
+            </div>
+          }
+        </div>
+
+        <div class="modal-footer">
+          <div class="footer-left">
+            @if (selectedInterview.status === 'Scheduled') {
+              <button type="button" class="btn btn-sm btn-outline-success" (click)="markStatus(selectedInterview, 'Completed')">
+                <i class="bi bi-check2"></i> Mark Completed
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-secondary" (click)="openReschedule(selectedInterview)">
+                <i class="bi bi-clock-history"></i> Reschedule
+              </button>
+            }
+          </div>
+          <div class="footer-right">
+            <button type="button" class="btn btn-sm btn-tomato" (click)="confirmDelete(selectedInterview)">
+              <i class="bi bi-trash3-fill"></i> Cancel Meeting
+            </button>
+            <button type="button" class="btn btn-sm btn-tomato btn-cancel" (click)="showEventModal = false">
+              Close
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  }
+
+  <!-- Quick Schedule Modal from Empty Calendar Slot -->
+  @if (showQuickScheduleModal) {
+    <div class="modal-backdrop">
+      <div class="modal-container quick-schedule-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+        
+        <div class="modal-header">
+          <div class="modal-title">
+            <i class="bi bi-calendar-plus text-primary"></i>
+            <span>Schedule Interview on {{ quickDate }} at {{ quickTime }}</span>
+          </div>
+          <button type="button" class="modal-close-btn" (click)="showQuickScheduleModal = false" aria-label="Close" title="Close modal">
+            ✕
+          </button>
+        </div>
+
+        <div class="modal-body">
+          
+          <div class="form-group">
+            <label class="form-label" for="qName">Candidate Full Name <span class="required">*</span></label>
+            <input id="qName" type="text" class="form-control" [(ngModel)]="quickCandidateName" placeholder="e.g. Kumar" required />
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label" for="qEmail">Candidate Email <span class="required">*</span></label>
+              <input id="qEmail" type="email" class="form-control" [(ngModel)]="quickCandidateEmail" placeholder="kumar@example.com" required />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="qPos">Job Position <span class="required">*</span></label>
+              <input id="qPos" type="text" class="form-control" [(ngModel)]="quickPosition" placeholder="e.g. Telecaller, Developer" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label" for="qApp">Meeting App</label>
+              <select id="qApp" class="form-select" [(ngModel)]="quickPlatform">
+                <option value="Microsoft Teams">Microsoft Teams</option>
+                <option value="Google Meet">Google Meet</option>
+                <option value="Zoom">Zoom</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="qDur">Duration</label>
+              <select id="qDur" class="form-select" [(ngModel)]="quickDuration">
+                <option value="30 mins">30 mins</option>
+                <option value="45 mins">45 mins</option>
+                <option value="60 mins">60 mins</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="qNotes">Agenda / Notes</label>
+            <input id="qNotes" type="text" class="form-control" [(ngModel)]="quickNotes" placeholder="Round 1 Screening Call" />
+          </div>
+
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-tomato btn-cancel" (click)="showQuickScheduleModal = false" [disabled]="isSavingQuick">
+            Cancel
+          </button>
+          <button type="button" class="btn btn-primary" (click)="saveQuickSchedule()" [disabled]="isSavingQuick">
+            @if (isSavingQuick) {
+              <span class="spinner-border spinner-border-sm"></span> Saving...
+            } @else {
+              <i class="bi bi-calendar-check-fill"></i> Schedule Interview
+            }
+          </button>
+        </div>
+
+      </div>
+    </div>
+  }
+
+  <!-- Reschedule Modal -->
+  @if (showRescheduleModal && editingInterview) {
+    <div class="modal-backdrop">
+      <div class="modal-container modal-sm" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div class="modal-title">
+            <i class="bi bi-clock-history text-primary"></i>
+            <span>Reschedule Interview</span>
+          </div>
+          <button type="button" class="modal-close-btn" (click)="showRescheduleModal = false" aria-label="Close" title="Close modal">
+            ✕
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <p class="modal-intro">Rescheduling session for <strong>{{ editingInterview.candidateName }}</strong> ({{ editingInterview.position }}):</p>
+          
+          <div class="form-group">
+            <label class="form-label" for="resDate">New Interview Date:</label>
+            <input id="resDate" type="date" class="form-control" [(ngModel)]="rescheduleDate" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="resTime">New Interview Time:</label>
+            <input id="resTime" type="time" class="form-control" [(ngModel)]="rescheduleTime" />
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-tomato btn-cancel" (click)="showRescheduleModal = false">
+            Cancel
+          </button>
+          <button type="button" class="btn btn-primary" (click)="saveReschedule()">
+            <i class="bi bi-check2"></i> Save Reschedule
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Delete Modal -->
+  @if (showDeleteModal && interviewToDelete) {
+    <div class="modal-backdrop">
+      <div class="modal-container modal-sm" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div class="modal-title text-danger">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <span>Cancel Interview?</span>
+          </div>
+          <button type="button" class="modal-close-btn" (click)="showDeleteModal = false" aria-label="Close" title="Close modal">
+            ✕
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <p>Are you sure you want to cancel the interview for <strong>{{ interviewToDelete.candidateName }}</strong>? This will remove the scheduled session.</p>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-tomato btn-cancel" (click)="showDeleteModal = false" [disabled]="isDeleting">
+            Cancel
+          </button>
+          <button type="button" class="btn btn-tomato" (click)="executeDelete()" [disabled]="isDeleting">
+            @if (isDeleting) { Deleting... } @else { Confirm Cancel }
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Toast Container Overlay -->
+  <app-toast-container></app-toast-container>
+
+</div>

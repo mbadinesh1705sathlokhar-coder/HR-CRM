@@ -1,0 +1,189 @@
+import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { SidebarComponent } from '../sidebar/sidebar';
+import { ToastContainerComponent } from '../toast-container/toast-container';
+import { MasterListService } from '../../services/master-list.service';
+import { ToastService } from '../../services/toast.service';
+
+@Component({
+  selector: 'app-master-list',
+  standalone: true,
+  imports: [CommonModule, FormsModule, SidebarComponent, ToastContainerComponent],
+  templateUrl: './master-list.html',
+  styleUrls: ['./master-list.css']
+})
+export class MasterListComponent implements OnInit {
+  readonly masterList = inject(MasterListService);
+  private readonly toast = inject(ToastService);
+  private readonly cdr = inject(ChangeDetectorRef);
+
+  activeTab: 'positions' | 'skills' | 'statuses' = 'positions';
+
+  // Position inputs & edit
+  newPosition = '';
+  editingPosition: string | null = null;
+  editPositionValue = '';
+
+  // Skill inputs & edit
+  newSkill = '';
+  editingSkill: string | null = null;
+  editSkillValue = '';
+
+  // Status inputs & edit
+  newStatus = '';
+  editingStatus: string | null = null;
+  editStatusValue = '';
+
+  ngOnInit(): void {}
+
+  // Position actions
+  addPosition(): void {
+    const clean = this.newPosition.trim();
+    if (!clean) {
+      this.toast.error('Please enter a position name.');
+      return;
+    }
+    const success = this.masterList.addPosition(clean);
+    if (success) {
+      this.toast.success(`Position "${clean}" added successfully!`);
+      this.newPosition = '';
+    } else {
+      this.toast.error(`Position "${clean}" already exists in the list.`);
+    }
+    this.cdr.markForCheck();
+  }
+
+  startEditPosition(pos: string): void {
+    this.editingPosition = pos;
+    this.editPositionValue = pos;
+  }
+
+  cancelEditPosition(): void {
+    this.editingPosition = null;
+    this.editPositionValue = '';
+  }
+
+  saveEditPosition(oldPos: string): void {
+    const clean = this.editPositionValue.trim();
+    if (!clean) {
+      this.toast.error('Position name cannot be empty.');
+      return;
+    }
+    const success = this.masterList.updatePosition(oldPos, clean);
+    if (success) {
+      this.toast.success(`Position updated to "${clean}"!`);
+      this.editingPosition = null;
+      this.editPositionValue = '';
+    } else {
+      this.toast.error('Failed to update position.');
+    }
+    this.cdr.markForCheck();
+  }
+
+  deletePosition(pos: string): void {
+    this.masterList.deletePosition(pos);
+    this.toast.info(`Position "${pos}" removed from list.`);
+    this.cdr.markForCheck();
+  }
+
+  // Skill actions
+  addSkill(): void {
+    const clean = this.newSkill.trim();
+    if (!clean) {
+      this.toast.error('Please enter a skill name.');
+      return;
+    }
+    const success = this.masterList.addSkill(clean);
+    if (success) {
+      this.toast.success(`Skill "${clean}" added!`);
+      this.newSkill = '';
+    } else {
+      this.toast.error(`Skill "${clean}" already exists.`);
+    }
+    this.cdr.markForCheck();
+  }
+
+  startEditSkill(sk: string): void {
+    this.editingSkill = sk;
+    this.editSkillValue = sk;
+  }
+
+  cancelEditSkill(): void {
+    this.editingSkill = null;
+    this.editSkillValue = '';
+  }
+
+  saveEditSkill(oldSk: string): void {
+    const clean = this.editSkillValue.trim();
+    if (!clean) {
+      this.toast.error('Skill name cannot be empty.');
+      return;
+    }
+    const success = this.masterList.updateSkill(oldSk, clean);
+    if (success) {
+      this.toast.success(`Skill updated to "${clean}"!`);
+      this.editingSkill = null;
+      this.editSkillValue = '';
+    }
+    this.cdr.markForCheck();
+  }
+
+  deleteSkill(sk: string): void {
+    this.masterList.deleteSkill(sk);
+    this.toast.info(`Skill "${sk}" removed.`);
+    this.cdr.markForCheck();
+  }
+
+  // Pipeline Statuses actions
+  addStatus(): void {
+    const clean = this.newStatus.trim();
+    if (!clean) {
+      this.toast.error('Please enter a status name.');
+      return;
+    }
+    const success = this.masterList.addStatus(clean);
+    if (success) {
+      this.toast.success(`Status "${clean}" added!`);
+      this.newStatus = '';
+    } else {
+      this.toast.error(`Status "${clean}" already exists.`);
+    }
+    this.cdr.markForCheck();
+  }
+
+  startEditStatus(st: string): void {
+    this.editingStatus = st;
+    this.editStatusValue = st;
+  }
+
+  cancelEditStatus(): void {
+    this.editingStatus = null;
+    this.editStatusValue = '';
+  }
+
+  saveEditStatus(oldSt: string): void {
+    const clean = this.editStatusValue.trim();
+    if (!clean) {
+      this.toast.error('Status name cannot be empty.');
+      return;
+    }
+    const success = this.masterList.updateStatus(oldSt, clean);
+    if (success) {
+      this.toast.success(`Status updated to "${clean}"!`);
+      this.editingStatus = null;
+      this.editStatusValue = '';
+    }
+    this.cdr.markForCheck();
+  }
+
+  deleteStatus(st: string): void {
+    const success = this.masterList.deleteStatus(st);
+    if (success) {
+      this.toast.info(`Status "${st}" removed.`);
+    } else {
+      this.toast.error('Cannot delete the last remaining status.');
+    }
+    this.cdr.markForCheck();
+  }
+}

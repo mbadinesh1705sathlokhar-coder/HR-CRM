@@ -1,0 +1,930 @@
+/* ==========================================================================
+   RecruitPro HR CRM - Microsoft Teams / Outlook Style Calendar
+   ========================================================================== */
+
+.crm-shell {
+  display: flex;
+  height: 100vh;
+  background-color: #ffffff;
+  overflow: hidden;
+}
+
+.shell-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100vh;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+/* ==========================================================================
+   Top Calendar Navigation Bar (Matches Screenshot 2)
+   ========================================================================== */
+.calendar-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1.5rem;
+  background: #ffffff;
+  border-bottom: 1px solid #edebe9;
+  flex-shrink: 0;
+  z-index: 10;
+}
+
+.cal-nav-group {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.btn-today {
+  background: #ffffff;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  padding: 0.35rem 0.9rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #374151;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-today:hover {
+  background: #f3f4f6;
+  border-color: #9ca3af;
+  color: #111827;
+}
+
+.cal-nav-arrows {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.btn-arrow {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #4b5563;
+  cursor: pointer;
+  font-size: 0.85rem;
+  transition: all 0.15s ease;
+}
+
+.btn-arrow:hover {
+  background: #f3f4f6;
+  color: #111827;
+}
+
+.cal-month-title {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #1f2937;
+  cursor: pointer;
+  padding: 0.2rem 0.4rem;
+  border-radius: 4px;
+  user-select: none;
+}
+
+.cal-month-title:hover {
+  background: #f3f4f6;
+}
+
+.month-chevron {
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+
+/* Right View Selector (Work week, etc.) */
+.cal-view-selector {
+  display: flex;
+  align-items: center;
+}
+
+.view-dropdown-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  padding: 0.35rem 0.75rem 0.35rem 0.65rem;
+  transition: border-color 0.15s ease;
+}
+
+.view-dropdown-wrap:hover {
+  border-color: #9ca3af;
+  background: #f9fafb;
+}
+
+.view-icon {
+  font-size: 0.95rem;
+  color: #4b5563;
+  margin-right: 0.45rem;
+}
+
+.view-select {
+  border: none;
+  background: transparent;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #1f2937;
+  cursor: pointer;
+  outline: none;
+  padding-right: 1.25rem;
+  appearance: none;
+}
+
+.select-chevron {
+  position: absolute;
+  right: 0.6rem;
+  font-size: 0.7rem;
+  color: #6b7280;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   Calendar Viewport & Layout
+   ========================================================================== */
+.calendar-viewport {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  position: relative;
+  background: #ffffff;
+}
+
+.cal-loading-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.75);
+  backdrop-filter: blur(2px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  z-index: 50;
+  font-size: 0.88rem;
+  color: #4b5563;
+  font-weight: 500;
+}
+
+.spinner-large {
+  width: 36px;
+  height: 36px;
+  border: 3px solid #e5e7eb;
+  border-top-color: #4f46e5;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ==========================================================================
+   Days Header Row (Matches Screenshot 2: Date Number on top, Day Name below)
+   ========================================================================== */
+.calendar-header-row {
+  display: flex;
+  background: #ffffff;
+  border-bottom: 1px solid #edebe9;
+  flex-shrink: 0;
+}
+
+.time-axis-spacer {
+  width: 65px;
+  flex-shrink: 0;
+  border-right: 1px solid #edebe9;
+  background: #faf9f8;
+}
+
+.days-header-grid {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+}
+
+.day-header-cell {
+  padding: 0.75rem 1rem 0.65rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  border-right: 1px solid #edebe9;
+  transition: background 0.15s ease;
+}
+
+.day-header-cell:last-child {
+  border-right: none;
+}
+
+.day-header-cell.is-today {
+  background: #faf5ff;
+}
+
+.day-number {
+  font-size: 1.55rem;
+  font-weight: 800;
+  color: #242424;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.day-header-cell.is-today .day-number {
+  color: #5b5fc7;
+}
+
+.day-name {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #616161;
+  margin-top: 0.2rem;
+  text-transform: capitalize;
+}
+
+.day-header-cell.is-today .day-name {
+  color: #5b5fc7;
+}
+
+/* ==========================================================================
+   Calendar Scroll Body & Time Grid
+   ========================================================================== */
+.calendar-scroll-body {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  position: relative;
+}
+
+.calendar-grid-container {
+  display: flex;
+  min-height: 100%;
+}
+
+/* Left Time Axis (8 AM to 7 PM) */
+.time-axis-column {
+  width: 65px;
+  flex-shrink: 0;
+  border-right: 1px solid #edebe9;
+  background: #ffffff;
+}
+
+.time-axis-cell {
+  height: 72px;
+  border-bottom: 1px solid #f3f2f1;
+  display: flex;
+  justify-content: flex-end;
+  padding-right: 0.65rem;
+  padding-top: 0.35rem;
+  box-sizing: border-box;
+}
+
+.time-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #797775;
+  user-select: none;
+}
+
+/* Day Columns */
+.calendar-columns-grid {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+}
+
+.calendar-day-column {
+  border-right: 1px solid #edebe9;
+  display: flex;
+  flex-direction: column;
+}
+
+.calendar-day-column:last-child {
+  border-right: none;
+}
+
+.calendar-day-column.is-today-col {
+  background: rgba(91, 95, 199, 0.015);
+}
+
+.calendar-hour-slot {
+  height: 72px;
+  border-bottom: 1px solid #f3f2f1;
+  padding: 0.25rem 0.35rem;
+  box-sizing: border-box;
+  cursor: pointer;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  transition: background 0.1s ease;
+}
+
+.calendar-hour-slot:hover {
+  background: #fdfdfd;
+}
+
+.calendar-hour-slot:hover::after {
+  content: '+ Schedule';
+  position: absolute;
+  right: 0.5rem;
+  top: 0.35rem;
+  font-size: 0.68rem;
+  color: #9ca3af;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   Calendar Event Card (Microsoft Teams / Meet Styled)
+   ========================================================================== */
+.calendar-event-card {
+  border-radius: 4px;
+  padding: 0.35rem 0.55rem;
+  font-size: 0.78rem;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  position: relative;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  overflow: hidden;
+  z-index: 2;
+}
+
+.calendar-event-card:hover {
+  transform: translateY(-1px) scale(1.01);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+}
+
+/* Teams Styling */
+.event-teams {
+  background-color: #f3f2f8;
+  border-left: 4px solid #5b5fc7;
+  color: #242424;
+}
+
+.event-teams .event-time-bar {
+  color: #5b5fc7;
+}
+
+/* Google Meet Styling */
+.event-meet {
+  background-color: #e6fffa;
+  border-left: 4px solid #00875a;
+  color: #134e4a;
+}
+
+.event-meet .event-time-bar {
+  color: #00875a;
+}
+
+/* Zoom Styling */
+.event-zoom {
+  background-color: #edf5ff;
+  border-left: 4px solid #0b5cff;
+  color: #1e3a8a;
+}
+
+.event-zoom .event-time-bar {
+  color: #0b5cff;
+}
+
+.event-time-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.event-icon {
+  font-size: 0.75rem;
+  display: flex;
+  align-items: center;
+}
+
+.event-time {
+  font-weight: 700;
+}
+
+.event-duration {
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+.event-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.2;
+}
+
+.event-sub {
+  font-size: 0.7rem;
+  color: #616161;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.event-status-pill {
+  font-size: 0.62rem;
+  font-weight: 700;
+  padding: 0.1rem 0.35rem;
+  border-radius: 10px;
+  width: fit-content;
+  margin-top: 0.1rem;
+}
+
+.pill-completed {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.pill-cancelled {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+/* ==========================================================================
+   Full Month View Grid
+   ========================================================================== */
+.month-grid-container {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  grid-auto-rows: 1fr;
+  min-height: 0;
+  border-top: 1px solid #edebe9;
+  border-left: 1px solid #edebe9;
+  overflow-y: auto;
+}
+
+.month-day-cell {
+  border-right: 1px solid #edebe9;
+  border-bottom: 1px solid #edebe9;
+  padding: 0.4rem;
+  min-height: 95px;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  background: #ffffff;
+  transition: background 0.1s ease;
+}
+
+.month-day-cell:hover {
+  background: #fdfdfd;
+}
+
+.month-day-cell.is-today-cell {
+  background: #faf5ff;
+}
+
+.month-day-top {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.25rem;
+}
+
+.month-day-num {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #374151;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+}
+
+.today-badge {
+  background: #5b5fc7;
+  color: #ffffff !important;
+}
+
+.month-events-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  overflow-y: auto;
+  max-height: 70px;
+}
+
+.month-event-chip {
+  padding: 0.15rem 0.35rem;
+  border-radius: 3px;
+  font-size: 0.68rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.chip-time {
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   Modals & Popups
+   ========================================================================== */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1050;
+  padding: 1rem;
+}
+
+.modal-container {
+  background: #ffffff;
+  border-radius: 12px;
+  width: 100%;
+  max-width: 540px;
+  overflow: hidden;
+  box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.25);
+  animation: modalIn 0.18s ease-out;
+}
+
+@keyframes modalIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.modal-container.modal-sm {
+  max-width: 420px;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.35rem;
+  border-bottom: 1px solid #edebe9;
+  background: #f8fafc;
+}
+
+.header-teams {
+  background: #f3f2f8;
+  color: #5b5fc7;
+  border-bottom-color: #d1d5db;
+}
+
+.header-meet {
+  background: #e6fffa;
+  color: #00875a;
+  border-bottom-color: #a7f3d0;
+}
+
+.header-zoom {
+  background: #edf5ff;
+  color: #0b5cff;
+  border-bottom-color: #bfdbfe;
+}
+
+.modal-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.btn-icon {
+  background: transparent;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-icon:hover {
+  background: #fee2e2;
+  color: #dc2626;
+  border-color: #fca5a5;
+}
+
+.modal-body {
+  padding: 1.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+/* Event Candidate Hero */
+.event-candidate-hero {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 0.85rem 1rem;
+}
+
+.event-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #5b5fc7;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.event-meta-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.event-cand-name {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0;
+}
+
+.event-cand-role {
+  font-size: 0.78rem;
+  color: #475569;
+  font-weight: 600;
+}
+
+.event-cand-email {
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+/* Timing Grid */
+.event-timing-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.65rem;
+}
+
+.timing-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 0.65rem;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.timing-box i {
+  font-size: 1.25rem;
+  color: #5b5fc7;
+}
+
+.timing-box div {
+  display: flex;
+  flex-direction: column;
+}
+
+.timing-lbl {
+  font-size: 0.68rem;
+  color: #64748b;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.timing-box strong {
+  font-size: 0.82rem;
+  color: #1e293b;
+}
+
+.status-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.15rem 0.45rem;
+  border-radius: 6px;
+  width: fit-content;
+}
+
+.status-scheduled {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.status-completed {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.status-cancelled {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.event-notes-card {
+  background: #fafaf9;
+  border-left: 3px solid #cbd5e1;
+  padding: 0.65rem 0.85rem;
+  border-radius: 4px;
+}
+
+.notes-lbl {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #475569;
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+.notes-val {
+  font-size: 0.82rem;
+  color: #334155;
+  margin: 0;
+  font-style: italic;
+}
+
+.join-cta-wrap {
+  margin-top: 0.25rem;
+}
+
+.btn-join-direct {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  color: #ffffff;
+  text-decoration: none;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+  transition: opacity 0.15s ease;
+}
+
+.btn-teams {
+  background: #5b5fc7;
+}
+
+.btn-meet {
+  background: #00875a;
+}
+
+.btn-zoom {
+  background: #0b5cff;
+}
+
+.btn-join-direct:hover {
+  opacity: 0.92;
+}
+
+.modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.85rem 1.35rem;
+  border-top: 1px solid #edebe9;
+  background: #f8fafc;
+}
+
+.footer-left, .footer-right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.form-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #374151;
+}
+
+.required {
+  color: #ef4444;
+}
+
+.form-control, .form-select {
+  width: 100%;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  color: #1e293b;
+  background: #ffffff;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.form-control:focus, .form-select:focus {
+  border-color: #5b5fc7;
+  box-shadow: 0 0 0 2px rgba(91, 95, 199, 0.2);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.95rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.15s ease;
+}
+
+.btn-secondary {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #374151;
+}
+
+.btn-secondary:hover {
+  background: #f1f5f9;
+}
+
+.btn-primary {
+  background: #5b5fc7;
+  color: #ffffff;
+}
+
+.btn-primary:hover {
+  background: #4f52b2;
+}
+
+.btn-danger {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.btn-outline-success {
+  background: transparent;
+  border-color: #86efac;
+  color: #16a34a;
+}
+
+.btn-outline-success:hover {
+  background: #dcfce7;
+}
+
+.btn-outline-secondary {
+  background: transparent;
+  border-color: #cbd5e1;
+  color: #4b5563;
+}
+
+.btn-outline-secondary:hover {
+  background: #f3f4f6;
+}
+
+.btn-outline-danger {
+  background: transparent;
+  border-color: #fca5a5;
+  color: #dc2626;
+}
+
+.btn-outline-danger:hover {
+  background: #fee2e2;
+}

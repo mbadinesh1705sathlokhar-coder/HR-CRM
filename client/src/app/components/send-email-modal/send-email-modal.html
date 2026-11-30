@@ -1,0 +1,142 @@
+<div class="modal-backdrop">
+  <div class="modal-container email-modal" role="dialog" aria-modal="true">
+    
+    <!-- Modal Header -->
+    <div class="modal-header">
+      <div class="modal-title">
+        <i class="bi bi-send-fill text-primary"></i>
+        <span>Send Email to Candidate</span>
+      </div>
+      <button type="button" class="modal-close-btn" (click)="close.emit()" aria-label="Close" title="Close modal">
+        ✕
+      </button>
+    </div>
+
+    <div class="modal-body">
+
+      <!-- Candidate Recipient Banner -->
+      <div class="recipient-badge">
+        <div class="recipient-avatar">
+          <i class="bi bi-person-fill"></i>
+        </div>
+        <div class="recipient-info">
+          <div class="recipient-name-row">
+            <span class="recipient-name">{{ candidate.fullName }}</span>
+            <span class="badge badge-position">{{ candidate.jobPosition }}</span>
+          </div>
+          <span class="recipient-email">
+            <i class="bi bi-envelope"></i> {{ candidate.email }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Template Selector -->
+      <div class="form-group template-picker-box">
+        <div class="picker-header">
+          <label class="form-label" for="templateSelect">
+            <i class="bi bi-file-earmark-richtext"></i> Select Email Template:
+          </label>
+          @if (selectedTemplate && selectedTemplate.position.toLowerCase() === candidate.jobPosition.toLowerCase()) {
+            <span class="badge-matched">
+              <i class="bi bi-magic"></i> Auto-matched for {{ candidate.jobPosition }}
+            </span>
+          }
+        </div>
+
+        @if (isLoadingTemplates) {
+          <div class="template-loading">
+            <div class="spinner-border spinner-border-sm"></div>
+            <span>Loading templates...</span>
+          </div>
+        } @else if (templates.length === 0) {
+          <div class="no-templates-alert">
+            <i class="bi bi-info-circle"></i>
+            <span>No templates found. Go to the <strong>Templates</strong> section to create position templates (Telecaller, Site Engineer, etc.)</span>
+          </div>
+        } @else {
+          <select
+            id="templateSelect"
+            class="form-select template-dropdown"
+            [ngModel]="selectedTemplateId"
+            (ngModelChange)="onTemplateChange($event)">
+            @for (t of templates; track t.id) {
+              <option [value]="t.id">
+                [{{ t.position }}] {{ t.templateName }}
+              </option>
+            }
+          </select>
+        }
+      </div>
+
+      <!-- Banner Image Preview (If template has image) -->
+      @if (emailImageUrl) {
+        <div class="email-banner-preview">
+          <div class="banner-label">
+            <i class="bi bi-image"></i> Attached Header Banner
+          </div>
+          <div class="banner-frame">
+            <img [src]="emailImageUrl" alt="Template Header" class="banner-img" />
+          </div>
+        </div>
+      }
+
+      <!-- Email Subject -->
+      <div class="form-group">
+        <label class="form-label" for="emailSubject">
+          Subject Line <span class="required">*</span>
+        </label>
+        <input
+          id="emailSubject"
+          type="text"
+          class="form-control"
+          placeholder="e.g. Interview Opportunity for Telecaller Role"
+          [(ngModel)]="emailSubject"
+        />
+      </div>
+
+      <!-- Email Content / Body -->
+      <div class="form-group">
+        <div class="content-label-row">
+          <label class="form-label" for="emailContent">
+            Email Content / Description <span class="required">*</span>
+          </label>
+          <span class="token-hint">Tokens: {{ '{{candidateName}}' }}, {{ '{{position}}' }}</span>
+        </div>
+        <textarea
+          id="emailContent"
+          rows="6"
+          class="form-control message-textarea"
+          placeholder="Write your email message here..."
+          [(ngModel)]="emailContent">
+        </textarea>
+      </div>
+
+    </div>
+
+    <!-- Modal Footer -->
+    <div class="modal-footer">
+      <button
+        type="button"
+        class="btn btn-tomato btn-cancel"
+        (click)="close.emit()"
+        [disabled]="isSending">
+        Cancel
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-primary btn-send"
+        (click)="sendEmail()"
+        [disabled]="isSending || !emailSubject || !emailContent">
+        @if (isSending) {
+          <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+          <span>Sending Email...</span>
+        } @else {
+          <i class="bi bi-send-fill"></i>
+          <span>Send Email</span>
+        }
+      </button>
+    </div>
+
+  </div>
+</div>
