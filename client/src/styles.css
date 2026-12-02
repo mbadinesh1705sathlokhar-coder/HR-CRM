@@ -369,10 +369,25 @@ body {
   transform: scale(1.05);
 }
 
+.modal-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
 .modal-body {
   padding: 1.5rem;
   overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 0;
 }
+
+.modal-footer {
+  flex-shrink: 0;
+}
+
 
 .modal-footer {
   padding: 1rem 1.5rem;

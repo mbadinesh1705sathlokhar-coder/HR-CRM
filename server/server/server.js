@@ -10,6 +10,8 @@ const errorMiddleware = require("./middleware/errorMiddleware");
 const candidateRoutes = require("./routes/candidateRoutes");
 const templateRoutes = require("./routes/templateRoutes");
 const interviewRoutes = require("./routes/interviewRoutes");
+const whatsappRoutes = require("./routes/whatsappRoutes");
+require("./models/WhatsAppMessage");
 
 const app = express();
 
@@ -20,6 +22,7 @@ app.use(express.urlencoded({ extended: true, limit: '15mb' }));
 app.use(candidateRoutes);
 app.use(templateRoutes);
 app.use(interviewRoutes);
+app.use(whatsappRoutes);
 
 // Not found middleware
 app.use(notFoundMiddleware);

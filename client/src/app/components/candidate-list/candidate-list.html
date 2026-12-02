@@ -364,15 +364,27 @@
                 <!-- Contact -->
                 <td>
                   <div class="cell-contact">
-                    <button 
-                      type="button" 
-                      class="contact-link email-btn-trigger" 
-                      (click)="openEmailModal(candidate, $event)"
-                      title="Send Template Email to this Candidate">
-                      <i class="bi bi-envelope-fill text-primary"></i>
-                      <span>{{ candidate.email }}</span>
-                      <span class="badge-email-cta"><i class="bi bi-send-fill"></i> Email</span>
-                    </button>
+                    @if (candidate.status === 'Interview') {
+                      <button 
+                        type="button" 
+                        class="contact-link email-btn-trigger" 
+                        (click)="openEmailModal(candidate, $event)"
+                        title="Send Template Email to this Candidate">
+                        <i class="bi bi-envelope-fill text-primary"></i>
+                        <span>{{ candidate.email }}</span>
+                        <span class="badge-email-cta"><i class="bi bi-send-fill"></i> Email</span>
+                      </button>
+                    } @else {
+                      <span class="contact-link">
+                        <i class="bi bi-envelope"></i>
+                        <span>{{ candidate.email }}</span>
+                      </span>
+                    }
+                    @if (candidate.status === 'Interview') {
+                      <a routerLink="/whatsapp" [queryParams]="{ phone: candidate.phone }" class="contact-link" style="color:#16a34a" title="Open WhatsApp chat" (click)="$event.stopPropagation()">
+                        <i class="bi bi-whatsapp"></i> <span>WhatsApp</span>
+                      </a>
+                    }
                     <a 
                       [href]="'tel:' + candidate.phone" 
                       class="contact-link" 
@@ -527,11 +539,22 @@
             }
 
             <div class="card-contacts">
-              <button type="button" class="contact-link email-btn-trigger" (click)="openEmailModal(candidate, $event)" title="Send Template Email">
-                <i class="bi bi-envelope-fill text-primary"></i> 
-                <span>{{ candidate.email }}</span>
-                <span class="badge-email-cta"><i class="bi bi-send-fill"></i> Email</span>
-              </button>
+              @if (candidate.status === 'Interview') {
+                <button type="button" class="contact-link email-btn-trigger" (click)="openEmailModal(candidate, $event)" title="Send Template Email">
+                  <i class="bi bi-envelope-fill text-primary"></i> 
+                  <span>{{ candidate.email }}</span>
+                  <span class="badge-email-cta"><i class="bi bi-send-fill"></i> Email</span>
+                </button>
+              } @else {
+                <span class="contact-link">
+                  <i class="bi bi-envelope"></i> {{ candidate.email }}
+                </span>
+              }
+              @if (candidate.status === 'Interview') {
+                <a routerLink="/whatsapp" [queryParams]="{ phone: candidate.phone }" class="contact-link" style="color:#16a34a" title="Open WhatsApp chat" (click)="$event.stopPropagation()">
+                  <i class="bi bi-whatsapp"></i> WhatsApp
+                </a>
+              }
               <a [href]="'tel:' + candidate.phone" class="contact-link" (click)="$event.stopPropagation()">
                 <i class="bi bi-telephone"></i> {{ candidate.phone }}
               </a>

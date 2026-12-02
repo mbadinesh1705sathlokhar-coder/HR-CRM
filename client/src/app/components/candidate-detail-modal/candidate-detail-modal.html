@@ -85,10 +85,14 @@
           </div>
           <div class="info-body">
             <span class="info-label">Email Address</span>
-            <button type="button" class="email-trigger-btn" (click)="sendEmail.emit(candidate)" title="Send Email with Template">
-              <span>{{ candidate.email }}</span>
-              <span class="badge-send"><i class="bi bi-send-fill"></i> Send Email</span>
-            </button>
+            @if (candidate.status === 'Interview') {
+              <button type="button" class="email-trigger-btn" (click)="sendEmail.emit(candidate)" title="Send Email with Template">
+                <span>{{ candidate.email }}</span>
+                <span class="badge-send"><i class="bi bi-send-fill"></i> Send Email</span>
+              </button>
+            } @else {
+              <span class="info-value">{{ candidate.email }}</span>
+            }
           </div>
           <button type="button" class="btn-copy" (click)="copyToClipboard(candidate.email, 'Email')" title="Copy email">
             <i class="bi bi-clipboard"></i>
