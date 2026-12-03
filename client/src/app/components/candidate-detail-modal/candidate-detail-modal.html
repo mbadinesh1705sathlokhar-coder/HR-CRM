@@ -31,6 +31,10 @@
             {{ candidate.jobPosition }}
             <span class="dot-separator">•</span>
             <span class="badge badge-exp">{{ candidate.experience }} {{ candidate.experience === 1 ? 'Year' : 'Years' }} Exp</span>
+            @if (candidate.qualification) {
+              <span class="dot-separator">•</span>
+              <i class="bi bi-mortarboard"></i> {{ candidate.qualification }}
+            }
           </div>
         </div>
       </div>

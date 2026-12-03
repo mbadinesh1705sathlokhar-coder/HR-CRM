@@ -381,13 +381,25 @@ export class CandidateListComponent implements OnInit {
     return skillsStr.split(',').map(s => s.trim()).filter(Boolean);
   }
 
+  // Same filters/sort as the on-screen list, but all pages (no pagination)
+  private getExportParams() {
+    return {
+      limit: 1000,
+      search: this.searchQuery,
+      status: this.selectedStatus === 'ALL' ? undefined : this.selectedStatus,
+      sort: this.selectedSort,
+      startDate: this.startDate || undefined,
+      endDate: this.endDate || undefined
+    };
+  }
+
   // Export to Excel (CSV with UTF-8 BOM)
   exportToExcel(): void {
     this.isExporting = true;
     this.showExportDropdown = false;
     this.cdr.markForCheck();
 
-    this.candidateService.getCandidates({ limit: 1000 }).subscribe({
+    this.candidateService.getCandidates(this.getExportParams()).subscribe({
       next: (res) => {
         this.isExporting = false;
         this.cdr.markForCheck();
@@ -404,6 +416,7 @@ export class CandidateListComponent implements OnInit {
           'Email',
           'Phone',
           'Experience (Years)',
+          'Qualification',
           'Skills',
           'Pipeline Status',
           'Interview Schedule',
@@ -424,6 +437,7 @@ export class CandidateListComponent implements OnInit {
             `"${(c.email || '').replace(/"/g, '""')}"`,
             `"${(c.phone || '').replace(/"/g, '""')}"`,
             c.experience ?? 0,
+            `"${(c.qualification || '').replace(/"/g, '""')}"`,
             `"${(c.skills || '').replace(/"/g, '""')}"`,
             `"${(c.status || '').replace(/"/g, '""')}"`,
             `"${schedStr.replace(/"/g, '""')}"`,
@@ -459,7 +473,7 @@ export class CandidateListComponent implements OnInit {
     this.showExportDropdown = false;
     this.cdr.markForCheck();
 
-    this.candidateService.getCandidates({ limit: 1000 }).subscribe({
+    this.candidateService.getCandidates(this.getExportParams()).subscribe({
       next: (res) => {
         this.isExporting = false;
         this.cdr.markForCheck();
@@ -487,6 +501,7 @@ export class CandidateListComponent implements OnInit {
               <td>${c.jobPosition}</td>
               <td>${c.email}<br><span style="color:#64748b; font-size:11px;">${c.phone}</span></td>
               <td style="text-align: center;">${c.experience} yr(s)</td>
+              <td>${c.qualification || '—'}</td>
               <td style="font-size: 11px; max-width: 180px;">${c.skills || '—'}</td>
               <td><span class="badge status-${(c.status || '').toLowerCase()}">${c.status}</span></td>
               <td style="font-size: 11px;">${sched}</td>
@@ -556,6 +571,7 @@ export class CandidateListComponent implements OnInit {
                   <th>Target Role</th>
                   <th>Contact Details</th>
                   <th style="text-align: center;">Exp</th>
+                  <th>Qualification</th>
                   <th>Key Skills</th>
                   <th>Pipeline Status</th>
                   <th>Interview Schedule</th>

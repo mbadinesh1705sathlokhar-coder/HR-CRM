@@ -11,6 +11,7 @@ const candidateRoutes = require("./routes/candidateRoutes");
 const templateRoutes = require("./routes/templateRoutes");
 const interviewRoutes = require("./routes/interviewRoutes");
 const whatsappRoutes = require("./routes/whatsappRoutes");
+const reportRoutes = require("./routes/reportRoutes");
 require("./models/WhatsAppMessage");
 
 const app = express();
@@ -23,6 +24,7 @@ app.use(candidateRoutes);
 app.use(templateRoutes);
 app.use(interviewRoutes);
 app.use(whatsappRoutes);
+app.use(reportRoutes);
 
 // Not found middleware
 app.use(notFoundMiddleware);
@@ -34,6 +36,15 @@ const startServer = async () => {
         console.log("Database connected successfully");
 
         await sequelize.sync();
+        // Add 'qualification' column to existing candidates table if missing
+        const candidateCols = await sequelize.getQueryInterface().describeTable('candidates');
+        if (!candidateCols.qualification) {
+            await sequelize.getQueryInterface().addColumn('candidates', 'qualification', {
+                type: require('sequelize').DataTypes.STRING,
+                allowNull: true
+            });
+            console.log("Added 'qualification' column to candidates");
+        }
         console.log("Database synchronized successfully");
 
         // Seed default templates if table is empty

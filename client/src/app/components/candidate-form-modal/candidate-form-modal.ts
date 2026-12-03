@@ -69,6 +69,9 @@ export class CandidateFormModalComponent implements OnInit {
     if (this.candidate?.jobPosition) {
       this.masterList.addPosition(this.candidate.jobPosition);
     }
+    if (this.candidate?.qualification) {
+      this.masterList.addQualification(this.candidate.qualification);
+    }
 
     this.form = this.fb.group({
       fullName: [this.candidate?.fullName || '', [Validators.required, Validators.minLength(2)]],
@@ -76,6 +79,7 @@ export class CandidateFormModalComponent implements OnInit {
       phone: [this.candidate?.phone || '', [Validators.required, Validators.pattern(/^[0-9+() -]{7,20}$/)]],
       jobPosition: [defaultPosition, [Validators.required]],
       experience: [this.candidate?.experience ?? 0, [Validators.required, Validators.min(0), Validators.max(50)]],
+      qualification: [this.candidate?.qualification || ''],
       skills: [this.candidate?.skills || '', [Validators.required]],
       status: [this.candidate?.status || 'Applied', [Validators.required]],
       remarks: [this.candidate?.remarks || '']
@@ -102,6 +106,7 @@ export class CandidateFormModalComponent implements OnInit {
       phone: formVal.phone.trim(),
       jobPosition: formVal.jobPosition.trim(),
       experience: Number(formVal.experience),
+      qualification: formVal.qualification?.trim() || null,
       skills: formVal.skills.trim(),
       status: formVal.status,
       remarks: formVal.remarks?.trim() || null,

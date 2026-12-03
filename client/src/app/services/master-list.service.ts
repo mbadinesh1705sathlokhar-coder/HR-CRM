@@ -3,6 +3,23 @@ import { Injectable, signal } from '@angular/core';
 const POSITIONS_KEY = 'recruitpro_master_positions';
 const SKILLS_KEY = 'recruitpro_master_skills';
 const STATUSES_KEY = 'recruitpro_master_statuses';
+const QUALIFICATIONS_KEY = 'recruitpro_master_qualifications';
+const REPORT_DESCRIPTIONS_KEY = 'recruitpro_master_report_descriptions';
+
+const DEFAULT_QUALIFICATIONS: string[] = [
+  '10th',
+  '12th',
+  'Diploma',
+  'ITI',
+  'B.E / B.Tech',
+  'B.Sc',
+  'B.Com',
+  'BBA',
+  'BCA',
+  'M.E / M.Tech',
+  'MBA',
+  'MCA'
+];
 
 const DEFAULT_POSITIONS: string[] = [
   'Telecaller',
@@ -52,6 +69,12 @@ export class MasterListService {
 
   private readonly _statuses = signal<string[]>(this.loadStored(STATUSES_KEY, DEFAULT_STATUSES));
   readonly statuses = this._statuses.asReadonly();
+
+  private readonly _qualifications = signal<string[]>(this.loadStored(QUALIFICATIONS_KEY, DEFAULT_QUALIFICATIONS));
+  readonly qualifications = this._qualifications.asReadonly();
+
+  private readonly _reportDescriptions = signal<string[]>(this.loadStored(REPORT_DESCRIPTIONS_KEY, []));
+  readonly reportDescriptions = this._reportDescriptions.asReadonly();
 
   private loadStored(key: string, defaults: string[]): string[] {
     try {
@@ -190,5 +213,79 @@ export class MasterListService {
     this._statuses.set(updated);
     this.save(STATUSES_KEY, updated);
     return true;
+  }
+
+  // Qualifications CRUD
+  getQualifications(): string[] {
+    return this._qualifications();
+  }
+
+  addQualification(name: string): boolean {
+    const clean = name.trim();
+    if (!clean) return false;
+    const current = this._qualifications();
+    if (current.some(q => q.toLowerCase() === clean.toLowerCase())) {
+      return false;
+    }
+    const updated = [...current, clean];
+    this._qualifications.set(updated);
+    this.save(QUALIFICATIONS_KEY, updated);
+    return true;
+  }
+
+  updateQualification(oldName: string, newName: string): boolean {
+    const clean = newName.trim();
+    if (!clean) return false;
+    const current = this._qualifications();
+    const idx = current.findIndex(q => q.toLowerCase() === oldName.toLowerCase());
+    if (idx === -1) return false;
+    const updated = [...current];
+    updated[idx] = clean;
+    this._qualifications.set(updated);
+    this.save(QUALIFICATIONS_KEY, updated);
+    return true;
+  }
+
+  deleteQualification(name: string): void {
+    const updated = this._qualifications().filter(q => q.toLowerCase() !== name.toLowerCase());
+    this._qualifications.set(updated);
+    this.save(QUALIFICATIONS_KEY, updated);
+  }
+
+  // Report Descriptions CRUD
+  getReportDescriptions(): string[] {
+    return this._reportDescriptions();
+  }
+
+  addReportDescription(name: string): boolean {
+    const clean = name.trim();
+    if (!clean) return false;
+    const current = this._reportDescriptions();
+    if (current.some(d => d.toLowerCase() === clean.toLowerCase())) {
+      return false;
+    }
+    const updated = [...current, clean];
+    this._reportDescriptions.set(updated);
+    this.save(REPORT_DESCRIPTIONS_KEY, updated);
+    return true;
+  }
+
+  updateReportDescription(oldName: string, newName: string): boolean {
+    const clean = newName.trim();
+    if (!clean) return false;
+    const current = this._reportDescriptions();
+    const idx = current.findIndex(d => d.toLowerCase() === oldName.toLowerCase());
+    if (idx === -1) return false;
+    const updated = [...current];
+    updated[idx] = clean;
+    this._reportDescriptions.set(updated);
+    this.save(REPORT_DESCRIPTIONS_KEY, updated);
+    return true;
+  }
+
+  deleteReportDescription(name: string): void {
+    const updated = this._reportDescriptions().filter(d => d.toLowerCase() !== name.toLowerCase());
+    this._reportDescriptions.set(updated);
+    this.save(REPORT_DESCRIPTIONS_KEY, updated);
   }
 }

@@ -35,6 +35,20 @@
           (click)="activeTab = 'statuses'">
           <i class="bi bi-funnel-fill"></i> Pipeline Statuses ({{ masterList.statuses().length }})
         </button>
+        <button 
+          type="button" 
+          class="tab-btn" 
+          [class.active]="activeTab === 'qualifications'" 
+          (click)="activeTab = 'qualifications'">
+          <i class="bi bi-mortarboard-fill"></i> Qualifications ({{ masterList.qualifications().length }})
+        </button>
+        <button 
+          type="button" 
+          class="tab-btn" 
+          [class.active]="activeTab === 'reportDescriptions'" 
+          (click)="activeTab = 'reportDescriptions'">
+          <i class="bi bi-bar-chart-line-fill"></i> Report Descriptions ({{ masterList.reportDescriptions().length }})
+        </button>
       </div>
     </header>
 
@@ -285,6 +299,156 @@
                             class="btn-action btn-tomato" 
                             (click)="deleteStatus(st)" 
                             title="Delete Status">
+                            <i class="bi bi-trash3-fill"></i> Delete
+                          </button>
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+
+      <!-- ==========================================
+           TAB 4: Qualifications
+           ========================================== -->
+      @if (activeTab === 'qualifications') {
+        <section class="master-card">
+          <div class="card-header-bar">
+            <div>
+              <h2 class="section-title">Qualification Master List</h2>
+              <p class="section-desc">These options populate the <strong>"Qualification"</strong> dropdown in the Candidate form.</p>
+            </div>
+          </div>
+
+          <div class="add-bar">
+            <div class="input-wrap">
+              <i class="bi bi-mortarboard input-icon"></i>
+              <input
+                type="text"
+                class="form-control"
+                placeholder="Enter new qualification (e.g. B.E Civil, B.Com, MBA)..."
+                [(ngModel)]="newQualification"
+                (keyup.enter)="addQualification()"
+              />
+            </div>
+            <button type="button" class="btn btn-primary" (click)="addQualification()">
+              <i class="bi bi-plus-lg"></i> Add Qualification
+            </button>
+          </div>
+
+          <div class="items-table-wrap">
+            <table class="items-table">
+              <thead>
+                <tr>
+                  <th style="width: 60px;">#</th>
+                  <th>Qualification</th>
+                  <th style="width: 160px; text-align: right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (q of masterList.qualifications(); track q; let idx = $index) {
+                  <tr class="item-row">
+                    <td class="col-num">{{ idx + 1 }}</td>
+                    <td>
+                      @if (editingQualification === q) {
+                        <div class="inline-edit-box">
+                          <input type="text" class="form-control input-sm" [(ngModel)]="editQualificationValue" (keyup.enter)="saveEditQualification(q)" autofocus />
+                          <button type="button" class="btn btn-sm btn-primary" (click)="saveEditQualification(q)">Save</button>
+                          <button type="button" class="btn btn-sm btn-tomato" (click)="cancelEditQualification()">Cancel</button>
+                        </div>
+                      } @else {
+                        <div class="item-name-cell">
+                          <span class="item-title">{{ q }}</span>
+                          <span class="badge badge-pos">Active Option</span>
+                        </div>
+                      }
+                    </td>
+                    <td style="text-align: right;">
+                      <div class="row-actions">
+                        @if (editingQualification !== q) {
+                          <button type="button" class="btn-action edit" (click)="startEditQualification(q)" title="Edit Qualification">
+                            <i class="bi bi-pencil-fill"></i> Edit
+                          </button>
+                          <button type="button" class="btn-action btn-tomato" (click)="deleteQualification(q)" title="Delete Qualification">
+                            <i class="bi bi-trash3-fill"></i> Delete
+                          </button>
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+
+      <!-- ==========================================
+           TAB 5: Report Descriptions
+           ========================================== -->
+      @if (activeTab === 'reportDescriptions') {
+        <section class="master-card">
+          <div class="card-header-bar">
+            <div>
+              <h2 class="section-title">Report Description Master List</h2>
+              <p class="section-desc">These options populate the <strong>"Description"</strong> dropdown on the Report page.</p>
+            </div>
+          </div>
+
+          <div class="add-bar">
+            <div class="input-wrap">
+              <i class="bi bi-bar-chart-line input-icon"></i>
+              <input
+                type="text"
+                class="form-control"
+                placeholder="Enter new report description..."
+                [(ngModel)]="newReportDescription"
+                (keyup.enter)="addReportDescription()"
+              />
+            </div>
+            <button type="button" class="btn btn-primary" (click)="addReportDescription()">
+              <i class="bi bi-plus-lg"></i> Add Description
+            </button>
+          </div>
+
+          <div class="items-table-wrap">
+            <table class="items-table">
+              <thead>
+                <tr>
+                  <th style="width: 60px;">#</th>
+                  <th>Description</th>
+                  <th style="width: 160px; text-align: right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (d of masterList.reportDescriptions(); track d; let idx = $index) {
+                  <tr class="item-row">
+                    <td class="col-num">{{ idx + 1 }}</td>
+                    <td>
+                      @if (editingReportDescription === d) {
+                        <div class="inline-edit-box">
+                          <input type="text" class="form-control input-sm" [(ngModel)]="editReportDescriptionValue" (keyup.enter)="saveEditReportDescription(d)" autofocus />
+                          <button type="button" class="btn btn-sm btn-primary" (click)="saveEditReportDescription(d)">Save</button>
+                          <button type="button" class="btn btn-sm btn-tomato" (click)="cancelEditReportDescription()">Cancel</button>
+                        </div>
+                      } @else {
+                        <div class="item-name-cell">
+                          <span class="item-title">{{ d }}</span>
+                          <span class="badge badge-pos">Active Option</span>
+                        </div>
+                      }
+                    </td>
+                    <td style="text-align: right;">
+                      <div class="row-actions">
+                        @if (editingReportDescription !== d) {
+                          <button type="button" class="btn-action edit" (click)="startEditReportDescription(d)">
+                            <i class="bi bi-pencil-fill"></i> Edit
+                          </button>
+                          <button type="button" class="btn-action btn-tomato" (click)="deleteReportDescription(d)">
                             <i class="bi bi-trash3-fill"></i> Delete
                           </button>
                         }

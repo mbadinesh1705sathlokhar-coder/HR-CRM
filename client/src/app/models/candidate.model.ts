@@ -7,6 +7,7 @@ export interface Candidate {
   phone: string;
   skills: string;
   experience: number;
+  qualification?: string | null;
   jobPosition: string;
   status: CandidateStatus;
   remarks?: string | null;

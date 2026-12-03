@@ -1,0 +1,128 @@
+<div class="crm-shell" (click)="showExportDropdown = false">
+
+  <app-sidebar></app-sidebar>
+
+  <div class="shell-content">
+
+    <header class="content-header">
+      <div class="header-left">
+        <h1 class="page-title">Report</h1>
+        <p class="page-subtitle">
+          <i class="bi bi-calendar3"></i>
+          Date: <strong>{{ today | date: 'EEEE, dd MMM yyyy' }}</strong>
+        </p>
+      </div>
+
+      <div class="export-wrap" (click)="$event.stopPropagation()">
+        <button type="button" class="btn btn-outline-primary btn-sm btn-export"
+                (click)="showExportDropdown = !showExportDropdown">
+          <i class="bi bi-download"></i>
+          <span>Export</span>
+          <i class="bi bi-chevron-down" style="font-size: 0.7rem;"></i>
+        </button>
+
+        @if (showExportDropdown) {
+          <div class="export-menu">
+            <button type="button" class="export-item" (click)="exportToExcel()">
+              <i class="bi bi-file-earmark-excel-fill text-success"></i>
+              <span>Export to Excel</span>
+            </button>
+            <button type="button" class="export-item" (click)="exportToPDF()">
+              <i class="bi bi-file-earmark-pdf-fill text-danger"></i>
+              <span>Export to PDF</span>
+            </button>
+          </div>
+        }
+      </div>
+    </header>
+
+    <main class="page-body">
+      <section class="master-card">
+
+        <!-- Add entry -->
+        <div class="add-bar">
+          <select class="form-select desc-input" [(ngModel)]="newDescription">
+            <option value="" disabled>-- Select Description --</option>
+            @for (d of masterList.reportDescriptions(); track d) {
+              <option [value]="d">{{ d }}</option>
+            }
+          </select>
+          <input
+            type="number"
+            min="0"
+            step="1"
+            class="form-control count-input"
+            placeholder="Count"
+            [(ngModel)]="newCount"
+            (keyup.enter)="addReport()"
+          />
+          <button type="button" class="btn btn-primary" (click)="addReport()">
+            <i class="bi bi-plus-lg"></i> Add
+          </button>
+        </div>
+
+        <!-- Table -->
+        <div class="items-table-wrap">
+          <table class="items-table">
+            <thead>
+              <tr>
+                <th style="width: 60px;">#</th>
+                <th>Description</th>
+                <th style="width: 140px;">Count</th>
+                <th style="width: 200px; text-align: right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @if (isLoading) {
+                <tr><td colspan="4" class="empty-cell">Loading...</td></tr>
+              } @else if (reports.length === 0) {
+                <tr><td colspan="4" class="empty-cell">No report entries yet. Add one above.</td></tr>
+              }
+              @for (r of reports; track r.id; let idx = $index) {
+                <tr class="item-row">
+                  <td class="col-num">{{ idx + 1 }}</td>
+
+                  @if (editingId === r.id) {
+                    <td>
+                      <select class="form-select input-sm full" [(ngModel)]="editDescription">
+                        @for (d of descriptionOptions(r.description); track d) {
+                          <option [value]="d">{{ d }}</option>
+                        }
+                      </select>
+                    </td>
+                    <td>
+                      <input type="number" min="0" step="1" class="form-control input-sm" [(ngModel)]="editCount" (keyup.enter)="saveEdit(r)" />
+                    </td>
+                    <td style="text-align: right;">
+                      <div class="row-actions">
+                        <button type="button" class="btn btn-sm btn-primary" (click)="saveEdit(r)">Save</button>
+                        <button type="button" class="btn btn-sm btn-tomato" (click)="cancelEdit()">Cancel</button>
+                      </div>
+                    </td>
+                  } @else {
+                    <td><span class="item-title">{{ r.description }}</span></td>
+                    <td><span class="count-badge">{{ r.count }}</span></td>
+                    <td style="text-align: right;">
+                      <div class="row-actions">
+                        <button type="button" class="btn-action edit" (click)="startEdit(r)">
+                          <i class="bi bi-pencil-fill"></i> Edit
+                        </button>
+                        <button type="button" class="btn-action btn-tomato" (click)="deleteReport(r)">
+                          <i class="bi bi-trash3-fill"></i> Delete
+                        </button>
+                      </div>
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+      </section>
+    </main>
+
+  </div>
+
+  <app-toast-container></app-toast-container>
+</div>

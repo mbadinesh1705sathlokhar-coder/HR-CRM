@@ -103,7 +103,7 @@ export class TemplateListComponent implements OnInit {
       templateName: '',
       subject: '',
       description: '',
-      content: 'Dear {{candidateName}},\n\nThank you for applying for the {{position}} role at RecruitPro.\n\nWe would like to invite you for an interview.\n\nBest regards,\nRecruitment Team',
+      content: 'Dear {{candidateName}},\n\nThank you for applying for the {{position}} role at Sathlokhar Synergies Global Limited.\n\nWe would like to invite you for an interview.\n\nBest regards,\nRecruitment Team',
       imageUrl: ''
     });
     this.showFormModal = true;

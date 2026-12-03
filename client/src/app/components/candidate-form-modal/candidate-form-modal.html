@@ -131,6 +131,20 @@
           </div>
         </div>
 
+        <!-- Qualification -->
+        <div class="form-group">
+          <label class="form-label" for="qualification">Qualification</label>
+          <select
+            id="qualification"
+            class="form-select"
+            formControlName="qualification">
+            <option value="">-- Select Qualification --</option>
+            @for (q of masterList.qualifications(); track q) {
+              <option [value]="q">{{ q }}</option>
+            }
+          </select>
+        </div>
+
         <!-- Skills (Quick add chips removed per requirement) -->
         <div class="form-group">
           <label class="form-label" for="skills">
