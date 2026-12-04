@@ -1,4 +1,4 @@
-<div class="crm-shell" (click)="showExportDropdown = false">
+<div class="crm-shell">
 
   <app-sidebar></app-sidebar>
 
@@ -13,26 +13,11 @@
         </p>
       </div>
 
-      <div class="export-wrap" (click)="$event.stopPropagation()">
-        <button type="button" class="btn btn-outline-primary btn-sm btn-export"
-                (click)="showExportDropdown = !showExportDropdown">
-          <i class="bi bi-download"></i>
-          <span>Export</span>
-          <i class="bi bi-chevron-down" style="font-size: 0.7rem;"></i>
+      <div class="export-wrap">
+        <button type="button" class="btn btn-outline-primary btn-sm btn-export" (click)="copyReport()">
+          <i class="bi" [ngClass]="isCopied ? 'bi-check-lg' : 'bi-clipboard'"></i>
+          <span>{{ isCopied ? 'Copied' : 'Copy' }}</span>
         </button>
-
-        @if (showExportDropdown) {
-          <div class="export-menu">
-            <button type="button" class="export-item" (click)="exportToExcel()">
-              <i class="bi bi-file-earmark-excel-fill text-success"></i>
-              <span>Export to Excel</span>
-            </button>
-            <button type="button" class="export-item" (click)="exportToPDF()">
-              <i class="bi bi-file-earmark-pdf-fill text-danger"></i>
-              <span>Export to PDF</span>
-            </button>
-          </div>
-        }
       </div>
     </header>
 
@@ -108,6 +93,66 @@
                           <i class="bi bi-pencil-fill"></i> Edit
                         </button>
                         <button type="button" class="btn-action btn-tomato" (click)="deleteReport(r)">
+                          <i class="bi bi-trash3-fill"></i> Delete
+                        </button>
+                      </div>
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Notes -->
+        <h2 class="notes-heading">Notes</h2>
+        <div class="add-bar">
+          <input
+            type="text"
+            class="form-control desc-input"
+            placeholder="Add a note..."
+            [(ngModel)]="newNote"
+            (keyup.enter)="addNote()"
+          />
+          <button type="button" class="btn btn-primary" (click)="addNote()">
+            <i class="bi bi-plus-lg"></i> Add
+          </button>
+        </div>
+
+        <div class="items-table-wrap">
+          <table class="items-table">
+            <thead>
+              <tr>
+                <th style="width: 60px;">#</th>
+                <th>Note</th>
+                <th style="width: 200px; text-align: right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @if (notes.length === 0) {
+                <tr><td colspan="3" class="empty-cell">No notes yet. Add one above.</td></tr>
+              }
+              @for (n of notes; track n.id; let idx = $index) {
+                <tr class="item-row">
+                  <td class="col-num">{{ idx + 1 }}</td>
+                  @if (editingNoteId === n.id) {
+                    <td>
+                      <input type="text" class="form-control input-sm full" [(ngModel)]="editNoteText" (keyup.enter)="saveNote(n)" />
+                    </td>
+                    <td style="text-align: right;">
+                      <div class="row-actions">
+                        <button type="button" class="btn btn-sm btn-primary" (click)="saveNote(n)">Save</button>
+                        <button type="button" class="btn btn-sm btn-tomato" (click)="cancelEditNote()">Cancel</button>
+                      </div>
+                    </td>
+                  } @else {
+                    <td><span class="item-title">{{ n.note }}</span></td>
+                    <td style="text-align: right;">
+                      <div class="row-actions">
+                        <button type="button" class="btn-action edit" (click)="startEditNote(n)">
+                          <i class="bi bi-pencil-fill"></i> Edit
+                        </button>
+                        <button type="button" class="btn-action btn-tomato" (click)="deleteNote(n)">
                           <i class="bi bi-trash3-fill"></i> Delete
                         </button>
                       </div>

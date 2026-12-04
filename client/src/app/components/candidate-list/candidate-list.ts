@@ -1,7 +1,7 @@
 import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { 
   Candidate, 
   CandidateStatus, 
@@ -42,7 +42,18 @@ export class CandidateListComponent implements OnInit {
   readonly masterList = inject(MasterListService);
   private readonly toast = inject(ToastService);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   readonly Math = Math;
+
+  private readonly monthNames = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+  ];
+
+  activeMonthKey = '';
+  activeMonthLabel = '';
+  isViewingCurrentMonth = true;
 
   candidates: Candidate[] = [];
   interviews: Interview[] = [];
@@ -101,9 +112,67 @@ export class CandidateListComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.loadCandidates();
-    this.loadStats();
+    this.route.queryParams.subscribe(params => {
+      const monthParam = params['month'];
+      if (monthParam) {
+        this.applyMonth(monthParam);
+      } else {
+        this.applyToday();
+      }
+      this.currentPage = 1;
+      this.selectedStatus = 'ALL';
+      this.loadCandidates();
+      this.loadStats();
+    });
     this.loadInterviews();
+  }
+
+  private getCurrentMonthKey(): string {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  }
+
+  private applyToday(): void {
+    const now = new Date();
+    const year = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, '0');
+    const todayStr = `${year}-${mm}-${dd}`;
+
+    this.activeMonthKey = `${year}-${mm}`;
+    this.startDate = todayStr;
+    this.endDate = todayStr;
+    this.activeMonthLabel = `Today (${dd}/${mm}/${year})`;
+    this.isViewingCurrentMonth = true;
+  }
+
+  private applyMonth(monthKey: string): void {
+    const match = /^(\d{4})-(\d{2})$/.exec(monthKey);
+    const now = new Date();
+    const year = match ? parseInt(match[1], 10) : now.getFullYear();
+    const month = match ? parseInt(match[2], 10) : now.getMonth() + 1;
+    const validMonth = month >= 1 && month <= 12 ? month : now.getMonth() + 1;
+
+    const mm = String(validMonth).padStart(2, '0');
+    const lastDay = new Date(year, validMonth, 0).getDate();
+    const dd = String(lastDay).padStart(2, '0');
+
+    this.activeMonthKey = `${year}-${mm}`;
+    this.startDate = `${year}-${mm}-01`;
+    this.endDate = `${year}-${mm}-${dd}`;
+    this.activeMonthLabel = `${this.monthNames[validMonth - 1]} File (01/${mm}/${year} - ${dd}/${mm}/${year})`;
+    this.isViewingCurrentMonth = false;
+  }
+
+  goToCurrentMonth(): void {
+    if (this.route.snapshot.queryParams['month']) {
+      this.router.navigate(['/candidates']);
+    } else {
+      this.applyToday();
+      this.currentPage = 1;
+      this.loadCandidates();
+      this.loadStats();
+    }
   }
 
   loadCandidates(): void {
@@ -135,7 +204,7 @@ export class CandidateListComponent implements OnInit {
   }
 
   loadStats(): void {
-    this.candidateService.getStats().subscribe({
+    this.candidateService.getStats(this.startDate || undefined, this.endDate || undefined).subscribe({
       next: (res) => {
         if (res.data) {
           this.stats = res.data;
@@ -184,15 +253,21 @@ export class CandidateListComponent implements OnInit {
   }
 
   onDateRangeChange(): void {
+    this.activeMonthLabel = '';
+    this.isViewingCurrentMonth = false;
     this.currentPage = 1;
     this.loadCandidates();
+    this.loadStats();
   }
 
   clearDateRange(): void {
     this.startDate = '';
     this.endDate = '';
+    this.activeMonthLabel = '';
+    this.isViewingCurrentMonth = false;
     this.currentPage = 1;
     this.loadCandidates();
+    this.loadStats();
   }
 
   toggleDateSort(): void {
@@ -235,18 +310,17 @@ export class CandidateListComponent implements OnInit {
   updateCandidateStatus(candidate: Candidate, newStatus: CandidateStatus): void {
     if (candidate.status === newStatus || !candidate.id) return;
 
-    if (newStatus === 'Interview') {
-      this.openScheduleModal(candidate);
-      return;
-    }
-
     const oldStatus = candidate.status;
     candidate.status = newStatus;
 
     this.candidateService.updateCandidate(candidate.id, { status: newStatus }).subscribe({
-      next: () => {
+      next: (res) => {
         this.toast.success(`Updated ${candidate.fullName} to ${newStatus}`);
+        this.loadCandidates();
         this.loadStats();
+        if (newStatus === 'Interview') {
+          this.openScheduleModal(res.data || candidate);
+        }
         this.cdr.markForCheck();
       },
       error: (err) => {
@@ -332,6 +406,7 @@ export class CandidateListComponent implements OnInit {
     if (idx !== -1) {
       this.candidates[idx] = updatedCandidate;
     }
+    this.loadCandidates();
     this.loadStats();
     this.cdr.markForCheck();
   }

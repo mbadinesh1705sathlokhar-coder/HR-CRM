@@ -53,20 +53,19 @@ export class CandidateDetailModalComponent {
   changeStatus(newStatus: CandidateStatus): void {
     if (this.candidate.status === newStatus || !this.candidate.id) return;
 
-    if (newStatus === 'Interview') {
-      this.scheduleInterview.emit(this.candidate);
-      this.close.emit();
-      return;
-    }
-
     this.isUpdatingStatus = true;
 
     this.candidateService.updateCandidate(this.candidate.id, { status: newStatus }).subscribe({
       next: (res) => {
         this.isUpdatingStatus = false;
         this.candidate.status = newStatus;
+        const updatedCandidate = res.data || this.candidate;
         this.toast.success(`Candidate moved to stage: ${newStatus}`);
-        this.updated.emit(res.data || this.candidate);
+        this.updated.emit(updatedCandidate);
+        if (newStatus === 'Interview') {
+          this.scheduleInterview.emit(updatedCandidate);
+          this.close.emit();
+        }
       },
       error: (err) => {
         this.isUpdatingStatus = false;

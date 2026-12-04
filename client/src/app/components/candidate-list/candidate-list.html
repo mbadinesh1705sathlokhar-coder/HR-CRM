@@ -61,6 +61,31 @@
   <!-- Main Content Container -->
   <main class="crm-main">
 
+    <!-- Active Monthly Sheet Banner -->
+    <section class="month-sheet-banner">
+      <div class="month-banner-left">
+        <i class="bi bi-file-earmark-spreadsheet-fill"></i>
+        @if (activeMonthLabel) {
+          <span class="month-banner-title">{{ activeMonthLabel }}</span>
+        } @else {
+          <span class="month-banner-title">All Time / Custom Date Range</span>
+        }
+        @if (!isViewingCurrentMonth) {
+          <span class="month-banner-hint">Historical data — changing status to Interview moves the candidate to the current month.</span>
+        }
+      </div>
+      <div class="month-banner-actions">
+        @if (!isViewingCurrentMonth) {
+          <button type="button" class="btn-month-action primary" (click)="goToCurrentMonth()">
+            <i class="bi bi-calendar-check"></i> Today
+          </button>
+        }
+        <a routerLink="/data-history" class="btn-month-action">
+          <i class="bi bi-folder2-open"></i> Data History
+        </a>
+      </div>
+    </section>
+
     <!-- Pipeline Metric Dashboard Cards -->
     <section class="metrics-grid">
       

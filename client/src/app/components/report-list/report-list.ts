@@ -6,7 +6,7 @@ import { ToastContainerComponent } from '../toast-container/toast-container';
 import { ReportService } from '../../services/report.service';
 import { ToastService } from '../../services/toast.service';
 import { MasterListService } from '../../services/master-list.service';
-import { Report } from '../../models/report.model';
+import { Report, ReportNote } from '../../models/report.model';
 
 @Component({
   selector: 'app-report-list',
@@ -29,8 +29,7 @@ export class ReportListComponent implements OnInit {
 
   reports: Report[] = [];
   isLoading = false;
-  isExporting = false;
-  showExportDropdown = false;
+  isCopied = false;
 
   readonly today = new Date();
 
@@ -43,12 +42,19 @@ export class ReportListComponent implements OnInit {
   editDescription = '';
   editCount: number | null = null;
 
+  // Notes
+  notes: ReportNote[] = [];
+  newNote = '';
+  editingNoteId: number | null = null;
+  editNoteText = '';
+
   get totalCount(): number {
     return this.reports.reduce((sum, r) => sum + (r.count || 0), 0);
   }
 
   ngOnInit(): void {
     this.loadReports();
+    this.loadNotes();
   }
 
   loadReports(): void {
@@ -134,83 +140,125 @@ export class ReportListComponent implements OnInit {
     });
   }
 
-  // Export to Excel (CSV with UTF-8 BOM)
-  exportToExcel(): void {
-    this.showExportDropdown = false;
-    if (this.reports.length === 0) {
-      this.toast.info('No report entries available to export.');
-      return;
-    }
-    const esc = (v: string) => `"${(v || '').replace(/"/g, '""')}"`;
-    const headers = ['#', 'Description', 'Count'];
-    const rows = this.reports.map((r, i) => [i + 1, esc(r.description), r.count]);
-
-    const csv = '\uFEFF' + [
-      `Report Date,${esc(this.today.toLocaleDateString())}`,
-      headers.join(','),
-      ...rows.map(r => r.join(','))
-    ].join('\r\n');
-
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `Report_${this.today.toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    this.toast.success(`Exported ${this.reports.length} report entries to Excel!`);
+  // ---- Notes CRUD ----
+  loadNotes(): void {
+    this.reportService.getNotes().subscribe({
+      next: (res) => {
+        this.notes = res.data || [];
+        this.cdr.markForCheck();
+      },
+      error: () => this.toast.error('Unable to fetch notes.')
+    });
   }
 
-  // Export to PDF (print dialog)
-  exportToPDF(): void {
-    this.showExportDropdown = false;
-    if (this.reports.length === 0) {
-      this.toast.info('No report entries available to export.');
+  addNote(): void {
+    const text = this.newNote.trim();
+    if (!text) {
+      this.toast.error('Note is required.');
       return;
     }
-    const win = window.open('', '_blank');
-    if (!win) {
-      this.toast.error('Popup blocked. Please allow popups to view and save the PDF report.');
-      return;
-    }
-    const escHtml = (s: string) => (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    const rowsHtml = this.reports.map((r, i) => `
-      <tr>
-        <td style="text-align:center;color:#64748b;">${i + 1}</td>
-        <td>${escHtml(r.description)}</td>
-        <td style="text-align:right;font-weight:700;">${r.count}</td>
-      </tr>`).join('');
+    this.reportService.createNote({ note: text }).subscribe({
+      next: () => {
+        this.toast.success('Note added!');
+        this.newNote = '';
+        this.loadNotes();
+      },
+      error: (err) => this.toast.error(err?.error?.message || 'Failed to add note.')
+    });
+  }
 
-    win.document.open();
-    win.document.write(`<!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>Report - ${this.today.toLocaleDateString()}</title>
-<style>
-  body { font-family: 'Segoe UI', Arial, sans-serif; padding: 30px; color: #1e293b; }
-  .header { display:flex; justify-content:space-between; border-bottom:2px solid #4f46e5; padding-bottom:12px; margin-bottom:20px; }
-  .title { font-size:22px; font-weight:800; color:#4f46e5; }
-  .meta { text-align:right; font-size:12px; color:#64748b; }
-  table { width:100%; border-collapse:collapse; font-size:13px; }
-  th { background:#f1f5f9; padding:8px 10px; text-align:left; border-bottom:2px solid #cbd5e1; font-size:11px; text-transform:uppercase; color:#475569; }
-  td { padding:8px 10px; border-bottom:1px solid #e2e8f0; }
-  tfoot td { font-weight:800; background:#f8fafc; }
-  .btn-bar { text-align:right; margin-bottom:16px; }
-  .btn-print { background:#4f46e5; color:#fff; border:none; padding:8px 16px; border-radius:6px; font-weight:700; cursor:pointer; }
-  @media print { .btn-bar { display:none; } body { padding:0; } }
-</style></head><body>
-  <div class="btn-bar"><button class="btn-print" onclick="window.print()">🖨️ Print or Save as PDF</button></div>
-  <div class="header">
-    <div class="title">Report by M Dinesh Kumar</div>
-    <div class="meta"><div><strong>Date:</strong> ${this.today.toLocaleDateString()}</div><div><strong>Entries:</strong> ${this.reports.length}</div></div>
-  </div>
-  <table>
-    <thead><tr><th style="width:40px;">#</th><th>Description</th><th style="text-align:right;width:100px;">Count</th></tr></thead>
-    <tbody>${rowsHtml}</tbody>
-    <tfoot><tr><td></td><td>Total</td><td style="text-align:right;">${this.totalCount}</td></tr></tfoot>
-  </table>
-</body></html>`);
-    win.document.close();
-    this.toast.success('PDF document generated! Click Print to save as PDF.');
+  startEditNote(n: ReportNote): void {
+    this.editingNoteId = n.id ?? null;
+    this.editNoteText = n.note;
+  }
+
+  cancelEditNote(): void {
+    this.editingNoteId = null;
+    this.editNoteText = '';
+  }
+
+  saveNote(n: ReportNote): void {
+    const text = this.editNoteText.trim();
+    if (!n.id) return;
+    if (!text) {
+      this.toast.error('Note is required.');
+      return;
+    }
+    this.reportService.updateNote(n.id, { note: text }).subscribe({
+      next: () => {
+        this.toast.success('Note updated!');
+        this.cancelEditNote();
+        this.loadNotes();
+      },
+      error: (err) => this.toast.error(err?.error?.message || 'Failed to update note.')
+    });
+  }
+
+  deleteNote(n: ReportNote): void {
+    if (!n.id) return;
+    if (!confirm('Delete this note?')) return;
+    this.reportService.deleteNote(n.id).subscribe({
+      next: () => {
+        this.toast.info('Note deleted.');
+        this.loadNotes();
+      },
+      error: () => this.toast.error('Failed to delete note.')
+    });
+  }
+
+  // Copy plain-text report to clipboard
+  copyReport(): void {
+    if (this.reports.length === 0 && this.notes.length === 0) {
+      this.toast.info('No report entries available to copy.');
+      return;
+    }
+
+    const d = this.today;
+    const formattedDate = `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
+    const lines: string[] = [
+      `Daily Report by M Dinesh Kumar Date: ${formattedDate}`,
+      `Entries: ${this.reports.length}`,
+      '',
+      ...this.reports.map((r, i) => `${i + 1}. ${r.description} - ${r.count}`)
+    ];
+
+    if (this.notes.length > 0) {
+      lines.push('', 'Notes:', ...this.notes.map((n, i) => `${i + 1}. ${n.note}`));
+    }
+
+    const text = lines.join('\n');
+
+    const onSuccess = () => {
+      this.isCopied = true;
+      this.cdr.markForCheck();
+      this.toast.success('Report copied to clipboard!');
+      setTimeout(() => {
+        this.isCopied = false;
+        this.cdr.markForCheck();
+      }, 2000);
+    };
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(onSuccess).catch(() => this.fallbackCopy(text, onSuccess));
+    } else {
+      this.fallbackCopy(text, onSuccess);
+    }
+  }
+
+  private fallbackCopy(text: string, onSuccess: () => void): void {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    try {
+      document.execCommand('copy');
+      onSuccess();
+    } catch {
+      this.toast.error('Failed to copy report.');
+    } finally {
+      document.body.removeChild(textarea);
+    }
   }
 }

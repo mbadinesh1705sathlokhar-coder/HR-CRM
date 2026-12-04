@@ -29,6 +29,7 @@ export class CandidateFormModalComponent implements OnInit {
   // Resume File Upload
   resumeFileName: string | null = null;
   resumeBase64: string | null = null;
+  private originalDateStr = '';
 
   get statusOptions(): string[] {
     return this.masterList.statuses();
@@ -63,6 +64,15 @@ export class CandidateFormModalComponent implements OnInit {
     this.resumeBase64 = null;
   }
 
+  private toDateInputValue(iso?: string): string {
+    const d = iso ? new Date(iso) : new Date();
+    if (isNaN(d.getTime())) return this.toDateInputValue();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
   private initForm(): void {
     const defaultPosition = this.candidate?.jobPosition || this.masterList.getPositions()[0] || 'Developer';
     // If the candidate position isn't in master list, register it
@@ -73,6 +83,8 @@ export class CandidateFormModalComponent implements OnInit {
       this.masterList.addQualification(this.candidate.qualification);
     }
 
+    this.originalDateStr = this.toDateInputValue(this.candidate?.createdAt);
+
     this.form = this.fb.group({
       fullName: [this.candidate?.fullName || '', [Validators.required, Validators.minLength(2)]],
       email: [this.candidate?.email || '', [Validators.required, Validators.email]],
@@ -80,6 +92,7 @@ export class CandidateFormModalComponent implements OnInit {
       jobPosition: [defaultPosition, [Validators.required]],
       experience: [this.candidate?.experience ?? 0, [Validators.required, Validators.min(0), Validators.max(50)]],
       qualification: [this.candidate?.qualification || ''],
+      createdAt: [this.originalDateStr, [Validators.required]],
       skills: [this.candidate?.skills || '', [Validators.required]],
       status: [this.candidate?.status || 'Applied', [Validators.required]],
       remarks: [this.candidate?.remarks || '']
@@ -113,6 +126,10 @@ export class CandidateFormModalComponent implements OnInit {
       resumeData: this.resumeBase64,
       resumeName: this.resumeFileName
     };
+
+    if (formVal.createdAt && formVal.createdAt !== this.originalDateStr) {
+      payload.createdAt = `${formVal.createdAt}T12:00:00`;
+    }
 
     if (this.isEdit && this.candidate?.id) {
       this.candidateService.updateCandidate(this.candidate.id, payload).subscribe({

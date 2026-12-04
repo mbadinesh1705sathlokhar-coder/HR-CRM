@@ -106,3 +106,5 @@
 
 .btn-tomato { background-color: #ff6347 !important; border-color: #ff6347 !important; color: #ffffff !important; font-weight: 600; }
 .btn-tomato:hover { background-color: #e04f36 !important; border-color: #e04f36 !important; }
+
+.notes-heading { font-size: 1rem; font-weight: 700; color: #1e293b; margin: 28px 0 12px; }

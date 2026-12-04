@@ -7,7 +7,8 @@ import {
   CandidateListResponse, 
   CandidateSingleResponse, 
   CandidateQueryParams,
-  PipelineStats
+  PipelineStats,
+  MonthlyHistoryResponse
 } from '../models/candidate.model';
 import { environment } from '../../environments/environment';
 
@@ -66,8 +67,21 @@ export class CandidateService {
     return this.http.delete<{ success: boolean; message: string }>(`${this.baseUrl}/${id}`);
   }
 
-  getStats(): Observable<{ success: boolean; data: PipelineStats }> {
-    return this.http.get<{ success: boolean; data: PipelineStats }>(`${this.baseUrl}/stats`).pipe(
+  getStats(startDate?: string, endDate?: string): Observable<{ success: boolean; data: PipelineStats }> {
+    let httpParams = new HttpParams();
+    if (startDate) {
+      httpParams = httpParams.set('startDate', startDate);
+    }
+    if (endDate) {
+      httpParams = httpParams.set('endDate', endDate);
+    }
+    return this.http.get<{ success: boolean; data: PipelineStats }>(`${this.baseUrl}/stats`, { params: httpParams }).pipe(
+      timeout(4000)
+    );
+  }
+
+  getMonthlyHistory(): Observable<MonthlyHistoryResponse> {
+    return this.http.get<MonthlyHistoryResponse>(`${this.baseUrl}/history`).pipe(
       timeout(4000)
     );
   }

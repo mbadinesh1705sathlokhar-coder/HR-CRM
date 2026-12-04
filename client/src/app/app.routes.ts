@@ -5,10 +5,12 @@ import { InterviewListComponent } from './components/interview-list/interview-li
 import { MasterListComponent } from './components/master-list/master-list';
 import { WhatsAppChatComponent } from './components/whatsapp-chat/whatsapp-chat';
 import { ReportListComponent } from './components/report-list/report-list';
+import { DataHistoryComponent } from './components/data-history/data-history';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'candidates', pathMatch: 'full' },
   { path: 'candidates', component: CandidateListComponent, title: 'RecruitPro | Candidates Pipeline' },
+  { path: 'data-history', component: DataHistoryComponent, title: 'RecruitPro | Data History' },
   { path: 'templates', component: TemplateListComponent, title: 'RecruitPro | Email Templates' },
   { path: 'interviews', component: InterviewListComponent, title: 'RecruitPro | Interview Schedules' },
   { path: 'add-list', component: MasterListComponent, title: 'RecruitPro | Add List & Master Options' },
