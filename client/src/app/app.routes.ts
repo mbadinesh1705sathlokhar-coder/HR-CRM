@@ -7,6 +7,7 @@ import { WhatsAppChatComponent } from './components/whatsapp-chat/whatsapp-chat'
 import { ReportListComponent } from './components/report-list/report-list';
 import { DataHistoryComponent } from './components/data-history/data-history';
 import { InterestedCandidatesComponent } from './components/interested-candidates/interested-candidates';
+import { TodoListComponent } from './components/todo-list/todo-list';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'candidates', pathMatch: 'full' },
@@ -18,5 +19,6 @@ export const routes: Routes = [
   { path: 'add-list', component: MasterListComponent, title: 'RecruitPro | Add List & Master Options' },
   { path: 'whatsapp', component: WhatsAppChatComponent, title: 'RecruitPro | WhatsApp' },
   { path: 'report', component: ReportListComponent, title: 'Report' },
+  { path: 'todo-list', component: TodoListComponent, title: 'RecruitPro | To-Do List' },
   { path: '**', redirectTo: 'candidates' }
 ];

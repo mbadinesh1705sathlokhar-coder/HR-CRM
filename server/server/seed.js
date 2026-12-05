@@ -85,25 +85,26 @@ const seedData = async () => {
         {
           position: 'Site Engineer',
           templateName: 'Site Engineer Interview Invitation',
-          subject: 'Interview Invitation for Site Engineer Role - Sathlokhar Synergys',
+          subject: 'Interview Invitation for Site Engineer Role - Sathlokhar Synergies E&C Global Limited',
           description: 'Standard interview call letter for Site Engineer candidates',
           content: `Dear {{candidateName}},
 
-Thank you for your application for the Site Engineer position with Sathlokhar Synergys. We reviewed your profile and are pleased to invite you for an interview.
+Thank you for your application for the Site Engineer position with Sathlokhar Synergies E&C Global Limited. We reviewed your profile and are pleased to invite you for an interview.
 
 Interview Details:
 • Position: {{position}}
 • Date: {{interviewDate}}
 • Time: {{interviewTime}}
-• Venue: Corporate Office, Sathlokhar Synergys
+• Venue: FUNCTIONAL OFFICE, 5171, 9th St, near Anitha Hospital, Srinivasa Nagar, Ram Nagar, Madipakkam, Chennai, Tamil Nadu 600091
 
-Please bring your updated resume, academic certificates, and work experience documents.
+Please be on Formal Dress and bring your updated resume.
 
 If you have any questions or require rescheduling, kindly reply to this email.
 
 Best regards,
 HR & Recruitment Team
-Sathlokhar Synergys`
+Dinesh Kumar - 7401415749
+Sathlokhar Synergies  E&C Global Limited`
         },
         {
           position: 'Telecaller',
@@ -118,11 +119,16 @@ Interview Details:
 • Position: {{position}}
 • Date: {{interviewDate}}
 • Time: {{interviewTime}}
+• Venue: FUNCTIONAL OFFICE, 5171, 9th St, near Anitha Hospital, Srinivasa Nagar, Ram Nagar, Madipakkam, Chennai, Tamil Nadu 600091
 
-Please confirm your attendance by replying to this email.
+Please be on Formal Dress and bring your updated resume.
 
-Warm regards,
-HR Department`
+If you have any questions or require rescheduling, kindly reply to this email.
+
+Best regards,
+HR & Recruitment Team
+Dinesh Kumar - 7401415749
+Sathlokhar Synergies  E&C Global Limited`
         },
         {
           position: 'Developer',
@@ -137,11 +143,16 @@ Interview Details:
 • Position: {{position}}
 • Date: {{interviewDate}}
 • Time: {{interviewTime}}
+• Venue: FUNCTIONAL OFFICE, 5171, 9th St, near Anitha Hospital, Srinivasa Nagar, Ram Nagar, Madipakkam, Chennai, Tamil Nadu 600091
 
-We look forward to meeting you.
+Please be on Formal Dress and bring your updated resume.
+
+If you have any questions or require rescheduling, kindly reply to this email.
 
 Best regards,
-Engineering Recruitment Team`
+HR & Recruitment Team
+Dinesh Kumar - 7401415749
+Sathlokhar Synergies  E&C Global Limited`
         },
         {
           position: 'Frontend Engineer',
@@ -156,9 +167,16 @@ Interview Details:
 • Position: {{position}}
 • Date: {{interviewDate}}
 • Time: {{interviewTime}}
+• Venue: FUNCTIONAL OFFICE, 5171, 9th St, near Anitha Hospital, Srinivasa Nagar, Ram Nagar, Madipakkam, Chennai, Tamil Nadu 600091
+
+Please be on Formal Dress and bring your updated resume.
+
+If you have any questions or require rescheduling, kindly reply to this email.
 
 Best regards,
-Engineering Team`
+HR & Recruitment Team
+Dinesh Kumar - 7401415749
+Sathlokhar Synergies  E&C Global Limited`
         }
       ]);
       console.log(`Successfully seeded default email templates!`);

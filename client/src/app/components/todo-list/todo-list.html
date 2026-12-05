@@ -1,0 +1,223 @@
+<div class="crm-shell">
+
+  <app-sidebar></app-sidebar>
+
+  <div class="shell-content">
+
+    <header class="content-header">
+      <div class="header-left">
+        <div class="title-row">
+          <h1 class="page-title">To-Do List</h1>
+          <span class="notify-count-badge">
+            <i class="bi bi-alarm-fill"></i> {{ todoService.bellCount() }} Notify
+          </span>
+        </div>
+        <p class="page-subtitle">
+          Manage tasks and schedule alarm notifications — items set to <strong>Notify</strong> ring in the top-right bell.
+        </p>
+      </div>
+    </header>
+
+    <main class="page-body">
+
+      <!-- Status Filter Pills -->
+      <section class="status-pills">
+        <button
+          type="button"
+          class="status-pill-btn"
+          [class.active]="activeFilter() === 'ALL'"
+          (click)="activeFilter.set('ALL')">
+          All <span class="pill-num">{{ countByStatus('ALL') }}</span>
+        </button>
+        @for (st of statuses; track st) {
+          <button
+            type="button"
+            class="status-pill-btn"
+            [class.active]="activeFilter() === st"
+            (click)="activeFilter.set(st)">
+            {{ st }} <span class="pill-num">{{ countByStatus(st) }}</span>
+          </button>
+        }
+      </section>
+
+      <!-- Main Card -->
+      <section class="master-card">
+
+        <!-- Add Task Form -->
+        <div class="add-todo-form">
+          <div class="form-field desc-field">
+            <label for="todoDesc">Description</label>
+            <input
+              id="todoDesc"
+              type="text"
+              class="form-control"
+              placeholder="Enter task or reminder description..."
+              [(ngModel)]="newDescription"
+              (keyup.enter)="addTodo()"
+            />
+          </div>
+
+          <div class="form-field status-field">
+            <label for="todoStatus">Status</label>
+            <select
+              id="todoStatus"
+              class="form-select"
+              [(ngModel)]="newStatus"
+              (ngModelChange)="onNewStatusChange()">
+              @for (st of statuses; track st) {
+                <option [value]="st">{{ st }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-field date-field">
+            <label for="todoDate">
+              <i class="bi bi-calendar3"></i> Notify Date
+            </label>
+            <input
+              id="todoDate"
+              type="date"
+              class="form-control"
+              [(ngModel)]="newNotifyDate"
+            />
+          </div>
+
+          <div class="form-field time-field">
+            <label for="todoTime">
+              <i class="bi bi-alarm"></i> Notify Time
+            </label>
+            <input
+              id="todoTime"
+              type="time"
+              class="form-control"
+              [(ngModel)]="newNotifyTime"
+            />
+          </div>
+
+          <div class="form-field btn-field">
+            <label>&nbsp;</label>
+            <button type="button" class="btn btn-primary" (click)="addTodo()">
+              <i class="bi bi-plus-lg"></i> Add Task
+            </button>
+          </div>
+        </div>
+
+        <!-- Table -->
+        <div class="items-table-wrap">
+          <table class="items-table">
+            <thead>
+              <tr>
+                <th style="width: 55px;">#</th>
+                <th>Description</th>
+                <th style="width: 155px;">Status</th>
+                <th style="width: 240px;">Alarm Date &amp; Time</th>
+                <th style="width: 170px; text-align: right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @if (isLoading) {
+                <tr><td colspan="5" class="empty-cell">Loading tasks...</td></tr>
+              } @else if (filteredTodos().length === 0) {
+                <tr>
+                  <td colspan="5" class="empty-cell">
+                    No To-Do items found. Add a task above!
+                  </td>
+                </tr>
+              }
+
+              @for (t of filteredTodos(); track t.id; let idx = $index) {
+                <tr class="item-row" [class.row-done]="t.status === 'Done'">
+                  <td class="col-num">{{ idx + 1 }}</td>
+
+                  @if (editingId === t.id) {
+                    <td>
+                      <input
+                        type="text"
+                        class="form-control input-sm"
+                        [(ngModel)]="editDescription"
+                        (keyup.enter)="saveEdit(t)"
+                      />
+                    </td>
+                    <td>
+                      <select class="form-select input-sm" [(ngModel)]="editStatus">
+                        @for (st of statuses; track st) {
+                          <option [value]="st">{{ st }}</option>
+                        }
+                      </select>
+                    </td>
+                    <td>
+                      <div class="edit-datetime">
+                        <input type="date" class="form-control input-sm" [(ngModel)]="editNotifyDate" />
+                        <input type="time" class="form-control input-sm" [(ngModel)]="editNotifyTime" />
+                      </div>
+                    </td>
+                    <td>
+                      <div class="row-actions">
+                        <button type="button" class="btn btn-primary btn-xs" (click)="saveEdit(t)">
+                          <i class="bi bi-check-lg"></i> Save
+                        </button>
+                        <button type="button" class="btn btn-secondary btn-xs" (click)="cancelEdit()">
+                          Cancel
+                        </button>
+                      </div>
+                    </td>
+                  } @else {
+                    <td>
+                      <div class="todo-desc-text" [class.done-text]="t.status === 'Done'">
+                        {{ t.description }}
+                      </div>
+                    </td>
+                    <td>
+                      <select
+                        class="status-badge-select"
+                        [ngClass]="getStatusClass(t.status)"
+                        [ngModel]="t.status"
+                        (ngModelChange)="onQuickStatusChange(t, $event)">
+                        @for (st of statuses; track st) {
+                          <option [value]="st">{{ st }}</option>
+                        }
+                      </select>
+                    </td>
+                    <td>
+                      @if (t.notifyDate || t.notifyTime) {
+                        <div class="alarm-cell">
+                          <i class="bi bi-alarm" [class.alarm-active-icon]="t.status === 'Notify'"></i>
+                          <span>{{ todoService.formatSchedule(t) }}</span>
+                          @if (t.status === 'Notify' && todoService.isTodoDue(t, todoService.nowTick())) {
+                            <span class="due-chip">Due</span>
+                          }
+                        </div>
+                      } @else if (t.status === 'Notify') {
+                        <div class="alarm-cell">
+                          <i class="bi bi-bell-fill alarm-active-icon"></i>
+                          <span>Immediate</span>
+                          <span class="due-chip">Active</span>
+                        </div>
+                      } @else {
+                        <span class="muted-dash">—</span>
+                      }
+                    </td>
+                    <td>
+                      <div class="row-actions">
+                        <button type="button" class="btn-icon" (click)="startEdit(t)" title="Edit task">
+                          <i class="bi bi-pencil"></i>
+                        </button>
+                        <button type="button" class="btn-icon danger" (click)="deleteTodo(t)" title="Delete task">
+                          <i class="bi bi-trash3"></i>
+                        </button>
+                      </div>
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+      </section>
+    </main>
+
+  </div>
+</div>
+
+<app-toast-container></app-toast-container>

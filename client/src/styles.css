@@ -638,6 +638,12 @@ body {
   gap: 1rem;
 }
 
+/* Reserve top-right space in page headers for the global Notification Bell */
+.crm-navbar,
+.content-header {
+  padding-right: 5rem !important;
+}
+
 @media (max-width: 640px) {
   .grid-2 {
     grid-template-columns: 1fr;
