@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { WhatsAppContact, WhatsAppMessage, WhatsAppService } from '../../services/whatsapp.service';
 import { ToastService } from '../../services/toast.service';
+import { ThemeService } from '../../services/theme.service';
 
 @Component({
   selector: 'app-whatsapp-chat',
@@ -16,6 +17,7 @@ export class WhatsAppChatComponent implements OnInit, OnDestroy {
   private readonly api = inject(WhatsAppService);
   private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
+  readonly themeService = inject(ThemeService);
 
   @ViewChild('threadEnd') threadEnd?: ElementRef<HTMLElement>;
 

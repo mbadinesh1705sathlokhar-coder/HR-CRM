@@ -105,6 +105,8 @@ export class CandidateListComponent implements OnInit {
 
   // Export State
   isExporting = false;
+  isCopying = false;
+  isCopied = false;
   showExportDropdown = false;
 
   get allStatuses(): string[] {
@@ -466,6 +468,88 @@ export class CandidateListComponent implements OnInit {
       startDate: this.startDate || undefined,
       endDate: this.endDate || undefined
     };
+  }
+
+  // Copy plain-text candidate list to clipboard
+  copyCandidatesText(): void {
+    this.isCopying = true;
+    this.showExportDropdown = false;
+    this.cdr.markForCheck();
+
+    this.candidateService.getCandidates(this.getExportParams()).subscribe({
+      next: (res) => {
+        this.isCopying = false;
+        this.cdr.markForCheck();
+        const list = res.data || [];
+        if (list.length === 0) {
+          this.toast.info('No candidate records available to copy.');
+          return;
+        }
+
+        const d = new Date();
+        const formattedDate = `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
+        const sheetLabel = this.activeMonthLabel || 'All Time';
+        const lines: string[] = [
+          `Candidates List (${sheetLabel}) - Date: ${formattedDate}`,
+          `Total Candidates: ${list.length}`,
+          ''
+        ];
+
+        list.forEach((c, i) => {
+          const inv = this.getCandidateInterview(c.id);
+          const parts: string[] = [
+            `${i + 1}. ${c.fullName || 'N/A'}`,
+            c.jobPosition ? `Role: ${c.jobPosition}` : '',
+            c.phone ? `Phone: ${c.phone}` : '',
+            c.email ? `Email: ${c.email}` : '',
+            c.experience !== undefined && c.experience !== null ? `Exp: ${c.experience} yrs` : '',
+            c.status ? `Status: ${c.status}` : '',
+            inv ? `Interview: ${inv.interviewDate} at ${inv.interviewTime}` : '',
+            c.remarks ? `Remarks: ${c.remarks}` : ''
+          ].filter(Boolean);
+          lines.push(parts.join(' | '));
+        });
+
+        const text = lines.join('\n');
+        const onSuccess = () => {
+          this.isCopied = true;
+          this.cdr.markForCheck();
+          this.toast.success(`Copied ${list.length} candidate${list.length === 1 ? '' : 's'} to clipboard!`);
+          setTimeout(() => {
+            this.isCopied = false;
+            this.cdr.markForCheck();
+          }, 2000);
+        };
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(onSuccess).catch(() => this.fallbackCopy(text, onSuccess));
+        } else {
+          this.fallbackCopy(text, onSuccess);
+        }
+      },
+      error: () => {
+        this.isCopying = false;
+        this.cdr.markForCheck();
+        this.toast.error('Failed to copy candidate records.');
+      }
+    });
+  }
+
+  private fallbackCopy(text: string, onSuccess: () => void): void {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    try {
+      document.execCommand('copy');
+      onSuccess();
+    } catch {
+      this.toast.error('Failed to copy candidate records.');
+    } finally {
+      document.body.removeChild(textarea);
+    }
   }
 
   // Export to Excel (CSV with UTF-8 BOM)

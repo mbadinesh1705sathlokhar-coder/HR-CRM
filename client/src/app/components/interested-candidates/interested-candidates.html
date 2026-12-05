@@ -1,0 +1,396 @@
+<div class="crm-shell">
+
+  <!-- Left Navigation Sidebar -->
+  <app-sidebar></app-sidebar>
+
+  <!-- Main Shell Content -->
+  <div class="shell-content">
+
+    <!-- Header -->
+    <header class="content-header">
+      <div class="header-left">
+        <div class="title-row">
+          <h1 class="page-title">Interested Candidates</h1>
+          <span class="total-pill">{{ totalCandidates }} Total</span>
+        </div>
+        <p class="page-subtitle">
+          <i class="bi bi-star-fill star-accent"></i>
+          All candidates marked as <strong>Interview</strong> or <strong>Screening</strong> across all dates (irrespective of date filter)
+        </p>
+      </div>
+
+      <div class="header-actions">
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm"
+          (click)="copyInterestedText()"
+          [disabled]="isCopying">
+          <i class="bi" [ngClass]="isCopied ? 'bi-check-lg' : 'bi-clipboard'"></i>
+          <span>{{ isCopied ? 'Copied' : (isCopying ? 'Copying...' : 'Copy Text') }}</span>
+        </button>
+
+        <!-- Export Dropdown -->
+        <div class="export-dropdown-wrap">
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            (click)="showExportDropdown = !showExportDropdown"
+            [disabled]="isExporting">
+            <i class="bi bi-download"></i>
+            <span>{{ isExporting ? 'Exporting...' : 'Export' }}</span>
+            <i class="bi bi-chevron-down" style="font-size: 0.7rem;"></i>
+          </button>
+
+          @if (showExportDropdown) {
+            <div class="export-dropdown-menu" (click)="$event.stopPropagation()">
+              <button type="button" class="export-menu-item" (click)="exportToExcel()">
+                <i class="bi bi-file-earmark-excel-fill export-icon-excel"></i>
+                <div class="export-item-text">
+                  <span class="export-item-title">Export to Excel</span>
+                  <span class="export-item-desc">CSV spreadsheet (Interview & Screening)</span>
+                </div>
+              </button>
+              <button type="button" class="export-menu-item" (click)="exportToPDF()">
+                <i class="bi bi-file-earmark-pdf-fill export-icon-pdf"></i>
+                <div class="export-item-text">
+                  <span class="export-item-title">Export to PDF</span>
+                  <span class="export-item-desc">Printable dossier report with full details</span>
+                </div>
+              </button>
+            </div>
+          }
+        </div>
+
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm"
+          (click)="loadCandidates()"
+          [disabled]="isLoading"
+          title="Refresh list">
+          <i class="bi bi-arrow-clockwise"></i>
+          <span>Refresh</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Body -->
+    <main class="page-body">
+
+      <!-- Search & Sort Toolbar -->
+      <section class="toolbar-card">
+        <div class="search-wrap">
+          <i class="bi bi-search search-icon"></i>
+          <input
+            type="text"
+            class="search-input"
+            placeholder="Search interested candidates by name, email, phone, role, or skills..."
+            [(ngModel)]="searchQuery"
+            (ngModelChange)="onSearchInput()"
+            (keyup.enter)="loadCandidates()"
+          />
+          @if (searchQuery) {
+            <button type="button" class="clear-search-btn" (click)="searchQuery = ''; onSearchInput()" title="Clear search">
+              <i class="bi bi-x-lg"></i>
+            </button>
+          }
+        </div>
+
+        <div class="toolbar-controls">
+          <div class="control-group">
+            <label for="interestedStatus">Status:</label>
+            <select id="interestedStatus" class="form-select control-select" [(ngModel)]="statusFilter" (ngModelChange)="onStatusFilterChange()">
+              <option value="Interview,Screening">All (Interview & Screening)</option>
+              <option value="Interview">Interview Only</option>
+              <option value="Screening">Screening Only</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <label for="interestedSort">Sort By:</label>
+            <select id="interestedSort" class="form-select control-select" [(ngModel)]="sortBy" (ngModelChange)="onSortChange()">
+              <option value="newest">Newest First</option>
+              <option value="oldest">Oldest First</option>
+              <option value="experience_high">Experience (High to Low)</option>
+              <option value="experience_low">Experience (Low to High)</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <label for="interestedLimit">Show:</label>
+            <select id="interestedLimit" class="form-select control-select small" [(ngModel)]="limit" (ngModelChange)="onLimitChange()">
+              <option [ngValue]="10">10</option>
+              <option [ngValue]="20">20</option>
+              <option [ngValue]="50">50</option>
+              <option [ngValue]="100">100</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- Table Card -->
+      <section class="table-card">
+        @if (isLoading) {
+          <div class="state-box">
+            <div class="spinner"></div>
+            <p>Loading interested candidates...</p>
+          </div>
+        } @else if (candidates.length === 0) {
+          <div class="state-box">
+            <i class="bi bi-star empty-icon"></i>
+            <h3>No Interested Candidates Found</h3>
+            <p>
+              @if (searchQuery) {
+                No candidates with Interview or Screening status match "{{ searchQuery }}".
+              } @else {
+                When you change any candidate's status to <strong>Interview</strong> or <strong>Screening</strong> on any date, they will appear here automatically.
+              }
+            </p>
+            <a routerLink="/candidates" class="btn btn-primary btn-sm">
+              <i class="bi bi-person-lines-fill"></i> Go to Candidates
+            </a>
+          </div>
+        } @else {
+          <div class="table-wrap">
+            <table class="crm-table">
+              <thead>
+                <tr>
+                  <th>Candidate</th>
+                  <th>Target Role</th>
+                  <th>Experience</th>
+                  <th>Qualification</th>
+                  <th>Contact</th>
+                  <th>Key Skills</th>
+                  <th>Pipeline Status</th>
+                  <th>Interview Schedule</th>
+                  <th>Date</th>
+                  <th class="col-actions">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (c of candidates; track c.id) {
+                  <tr>
+                    <!-- Candidate Name -->
+                    <td>
+                      <button type="button" class="candidate-name-btn" (click)="openDetailModal(c)">
+                        <span class="avatar-circle">{{ getInitials(c.fullName) }}</span>
+                        <span class="candidate-name">{{ c.fullName }}</span>
+                      </button>
+                    </td>
+
+                    <!-- Target Role -->
+                    <td class="role-cell">{{ c.jobPosition || '—' }}</td>
+
+                    <!-- Experience -->
+                    <td>
+                      <span class="badge badge-exp">
+                        <i class="bi bi-clock"></i> {{ c.experience }} yrs
+                      </span>
+                    </td>
+
+                    <!-- Qualification -->
+                    <td class="qual-cell">{{ c.qualification || '—' }}</td>
+
+                    <!-- Contact -->
+                    <td>
+                      <div class="contact-stack">
+                        <button type="button" class="contact-link" (click)="openEmailModal(c)" title="Send Email">
+                          <i class="bi bi-envelope"></i> {{ c.email }}
+                        </button>
+                        <div class="phone-row">
+                          <i class="bi bi-telephone"></i>
+                          <span>{{ c.phone }}</span>
+                          @if (c.phone) {
+                            <a
+                              [routerLink]="['/whatsapp']"
+                              [queryParams]="{ phone: c.phone }"
+                              class="wa-mini-link"
+                              title="Open in WhatsApp">
+                              <i class="bi bi-whatsapp"></i>
+                            </a>
+                          }
+                        </div>
+                      </div>
+                    </td>
+
+                    <!-- Skills -->
+                    <td>
+                      <div class="skills-wrap">
+                        @for (skill of getSkillsArray(c.skills).slice(0, 3); track skill) {
+                          <span class="skill-tag">{{ skill }}</span>
+                        }
+                        @if (getSkillsArray(c.skills).length > 3) {
+                          <span class="skill-tag">+{{ getSkillsArray(c.skills).length - 3 }}</span>
+                        }
+                        @if (getSkillsArray(c.skills).length === 0) {
+                          <span class="muted-dash">—</span>
+                        }
+                      </div>
+                    </td>
+
+                    <!-- Pipeline Status -->
+                    <td>
+                      <select
+                        class="status-select"
+                        [ngClass]="c.status === 'Screening' ? 'badge-screening' : 'badge-interview'"
+                        [ngModel]="c.status"
+                        (ngModelChange)="onStatusChange(c, $event)">
+                        @for (st of masterList.statuses(); track st) {
+                          <option [value]="st">{{ st }}</option>
+                        }
+                      </select>
+                    </td>
+
+                    <!-- Interview Schedule -->
+                    <td>
+                      @if (getCandidateInterview(c.id); as inv) {
+                        <div class="sched-pill">
+                          <span class="sched-date">{{ inv.interviewDate }}</span>
+                          <span class="sched-time">{{ inv.interviewTime }}</span>
+                        </div>
+                      } @else {
+                        <button type="button" class="btn-schedule-inline" (click)="openScheduleModal(c)">
+                          <i class="bi bi-calendar-plus"></i> Schedule
+                        </button>
+                      }
+                    </td>
+
+                    <!-- Created Date -->
+                    <td class="date-cell">
+                      @if (c.createdAt) {
+                        <div class="date-main">{{ c.createdAt | date: 'dd MMM yyyy' }}</div>
+                        <div class="date-sub">{{ c.createdAt | date: 'hh:mm a' }}</div>
+                      } @else {
+                        <span class="muted-dash">—</span>
+                      }
+                    </td>
+
+                    <!-- Actions -->
+                    <td class="col-actions">
+                      <div class="action-btns">
+                        <button type="button" class="btn-icon" (click)="openDetailModal(c)" title="View Details">
+                          <i class="bi bi-eye"></i>
+                        </button>
+                        <button type="button" class="btn-icon" (click)="openScheduleModal(c)" title="Schedule Interview">
+                          <i class="bi bi-calendar-event"></i>
+                        </button>
+                        <button type="button" class="btn-icon" (click)="openEmailModal(c)" title="Send Email">
+                          <i class="bi bi-envelope"></i>
+                        </button>
+                        <button type="button" class="btn-icon" (click)="openEditModal(c)" title="Edit Candidate">
+                          <i class="bi bi-pencil"></i>
+                        </button>
+                        <button type="button" class="btn-icon danger" (click)="confirmDelete(c)" title="Delete Candidate">
+                          <i class="bi bi-trash3"></i>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Pagination -->
+          @if (totalPages > 1) {
+            <div class="pagination-bar">
+              <span class="page-info">
+                Page <strong>{{ currentPage }}</strong> of <strong>{{ totalPages }}</strong> ({{ totalCandidates }} candidates)
+              </span>
+              <div class="page-btns">
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm"
+                  (click)="goToPage(currentPage - 1)"
+                  [disabled]="currentPage <= 1">
+                  <i class="bi bi-chevron-left"></i> Prev
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm"
+                  (click)="goToPage(currentPage + 1)"
+                  [disabled]="currentPage >= totalPages">
+                  Next <i class="bi bi-chevron-right"></i>
+                </button>
+              </div>
+            </div>
+          }
+        }
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- Candidate Form Modal -->
+@if (showFormModal) {
+  <app-candidate-form-modal
+    [candidate]="selectedCandidateForEdit"
+    (close)="showFormModal = false; selectedCandidateForEdit = null"
+    (saved)="onCandidateSaved()">
+  </app-candidate-form-modal>
+}
+
+<!-- Candidate Detail Modal -->
+@if (showDetailModal && selectedCandidateForDetail) {
+  <app-candidate-detail-modal
+    [candidate]="selectedCandidateForDetail"
+    (close)="showDetailModal = false; selectedCandidateForDetail = null"
+    (edit)="showDetailModal = false; openEditModal($event)"
+    (delete)="showDetailModal = false; confirmDelete($event)"
+    (sendEmail)="showDetailModal = false; openEmailModal($event)"
+    (scheduleInterview)="showDetailModal = false; openScheduleModal($event)"
+    (updated)="loadCandidates()">
+  </app-candidate-detail-modal>
+}
+
+<!-- Send Email Modal -->
+@if (showEmailModal && selectedCandidateForEmail) {
+  <app-send-email-modal
+    [candidate]="selectedCandidateForEmail"
+    [scheduledInterview]="getCandidateInterview(selectedCandidateForEmail.id) || null"
+    (close)="showEmailModal = false; selectedCandidateForEmail = null">
+  </app-send-email-modal>
+}
+
+<!-- Schedule Interview Modal -->
+@if (showScheduleModal && selectedCandidateForSchedule) {
+  <app-schedule-interview-modal
+    [candidate]="selectedCandidateForSchedule"
+    (close)="showScheduleModal = false; selectedCandidateForSchedule = null"
+    (scheduled)="onInterviewScheduled()">
+  </app-schedule-interview-modal>
+}
+
+<!-- Delete Confirmation Modal -->
+@if (showDeleteModal && candidateToDelete) {
+  <div class="modal-backdrop">
+    <div class="modal-container delete-dialog" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-title text-danger">
+          <i class="bi bi-exclamation-triangle-fill"></i> Delete Candidate?
+        </div>
+        <button type="button" class="modal-close-btn" (click)="cancelDelete()" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <p>
+          Are you sure you want to delete <strong>{{ candidateToDelete.fullName }}</strong>?
+          This action cannot be undone.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-tomato btn-cancel" (click)="cancelDelete()" [disabled]="isDeleting">
+          Cancel
+        </button>
+        <button type="button" class="btn btn-tomato" (click)="executeDelete()" [disabled]="isDeleting">
+          @if (isDeleting) {
+            Deleting...
+          } @else {
+            <i class="bi bi-trash3-fill"></i> Confirm Delete
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<app-toast-container></app-toast-container>

@@ -6,10 +6,12 @@ import { MasterListComponent } from './components/master-list/master-list';
 import { WhatsAppChatComponent } from './components/whatsapp-chat/whatsapp-chat';
 import { ReportListComponent } from './components/report-list/report-list';
 import { DataHistoryComponent } from './components/data-history/data-history';
+import { InterestedCandidatesComponent } from './components/interested-candidates/interested-candidates';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'candidates', pathMatch: 'full' },
   { path: 'candidates', component: CandidateListComponent, title: 'RecruitPro | Candidates Pipeline' },
+  { path: 'interested-candidates', component: InterestedCandidatesComponent, title: 'RecruitPro | Interested Candidates' },
   { path: 'data-history', component: DataHistoryComponent, title: 'RecruitPro | Data History' },
   { path: 'templates', component: TemplateListComponent, title: 'RecruitPro | Email Templates' },
   { path: 'interviews', component: InterviewListComponent, title: 'RecruitPro | Interview Schedules' },

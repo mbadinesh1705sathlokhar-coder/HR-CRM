@@ -11,6 +11,25 @@
     </div>
   </div>
 
+  <!-- Theme Toggle -->
+  <div class="sidebar-theme-wrap">
+    <button
+      type="button"
+      class="theme-toggle-btn"
+      (click)="toggleTheme()"
+      [attr.aria-pressed]="themeService.theme() === 'dark'"
+      [attr.aria-label]="themeService.theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
+      [title]="themeService.theme() === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'">
+      <span class="theme-toggle-left">
+        <i class="bi" [ngClass]="themeService.theme() === 'dark' ? 'bi-sun-fill theme-icon-sun' : 'bi-moon-stars-fill theme-icon-moon'"></i>
+        <span class="theme-toggle-label">{{ themeService.theme() === 'dark' ? 'Light Mode' : 'Dark Mode' }}</span>
+      </span>
+      <span class="theme-switch-track" [class.is-dark]="themeService.theme() === 'dark'">
+        <span class="theme-switch-thumb"></span>
+      </span>
+    </button>
+  </div>
+
   <!-- Navigation Menu Links -->
   <nav class="sidebar-nav">
     <div class="nav-section-title">MAIN NAVIGATION</div>
@@ -22,6 +41,14 @@
       class="nav-item">
       <i class="bi bi-person-lines-fill nav-icon"></i>
       <span class="nav-text">Candidates</span>
+    </a>
+
+    <a 
+      routerLink="/interested-candidates" 
+      routerLinkActive="active" 
+      class="nav-item">
+      <i class="bi bi-star-fill nav-icon interested-icon"></i>
+      <span class="nav-text">Interested Candidates</span>
     </a>
 
     <a 

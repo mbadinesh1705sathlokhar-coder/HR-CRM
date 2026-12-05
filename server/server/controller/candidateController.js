@@ -76,7 +76,12 @@ const getAllCandidates = async(req,res,next)=>{
         }:{}
 
         if(status){
-            whereCondition.status = status;
+            const statuses = status.split(',').map(s => s.trim()).filter(Boolean);
+            if (statuses.length > 1) {
+                whereCondition.status = { [Op.in]: statuses };
+            } else if (statuses.length === 1) {
+                whereCondition.status = statuses[0];
+            }
         }
 
         if (startDate || endDate) {

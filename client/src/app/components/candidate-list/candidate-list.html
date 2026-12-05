@@ -19,6 +19,16 @@
     </div>
 
     <div class="nav-actions">
+      <!-- Copy Text Button -->
+      <button
+        type="button"
+        class="btn btn-outline-primary btn-sm btn-export"
+        (click)="copyCandidatesText()"
+        [disabled]="isCopying">
+        <i class="bi" [ngClass]="isCopied ? 'bi-check-lg' : 'bi-clipboard'"></i>
+        <span>{{ isCopied ? 'Copied' : (isCopying ? 'Copying...' : 'Copy Text') }}</span>
+      </button>
+
       <!-- Export Dropdown -->
       <div class="export-dropdown-wrap">
         <button 

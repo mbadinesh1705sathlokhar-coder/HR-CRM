@@ -3,7 +3,18 @@
   <!-- Contacts pane -->
   <aside class="wa-contacts">
     <div class="wa-contacts-head">
-      <h2><i class="bi bi-whatsapp"></i> WhatsApp</h2>
+      <div class="wa-head-row">
+        <h2><i class="bi bi-whatsapp"></i> WhatsApp</h2>
+        <button
+          type="button"
+          class="wa-theme-btn"
+          (click)="themeService.toggleTheme()"
+          [attr.aria-pressed]="themeService.theme() === 'dark'"
+          [attr.aria-label]="themeService.theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
+          [title]="themeService.theme() === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'">
+          <i class="bi" [ngClass]="themeService.theme() === 'dark' ? 'bi-sun-fill' : 'bi-moon-stars-fill'"></i>
+        </button>
+      </div>
       <div class="wa-search">
         <i class="bi bi-search"></i>
         <input type="text" placeholder="Search name or number" [ngModel]="search()" (ngModelChange)="search.set($event)" />
