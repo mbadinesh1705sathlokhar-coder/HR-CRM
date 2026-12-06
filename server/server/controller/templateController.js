@@ -133,14 +133,13 @@ const sendCandidateEmail = async (req, res, next) => {
         let imageSrc = imageUrl;
 
         if (imageUrl && typeof imageUrl === 'string') {
-            if (imageUrl.startsWith('data:image/')) {
-                const matches = imageUrl.match(/^data:([A-Za-z-+\/]+);base64,(.+)$/);
+            if (/^data:image\/[\w.+-]+;base64,/i.test(imageUrl)) {
+                const matches = imageUrl.match(/^data:(image\/[\w.+-]+);base64,(.*)$/is);
                 if (matches && matches.length === 3) {
                     const contentType = matches[1];
-                    const base64Data = matches[2];
-                    const extMatch = contentType.match(/\/([a-zA-Z0-9]+)/);
-                    const extension = extMatch ? extMatch[1] : 'png';
-                    const cid = `banner_${Date.now()}@recruitpro`;
+                    const base64Data = matches[2].replace(/\s/g, '');
+                    const extension = (contentType.split('/')[1] || 'png').replace('jpeg', 'jpg');
+                    const cid = `banner_${Date.now()}@sathlokhar`;
 
                     attachments.push({
                         filename: `banner.${extension}`,
@@ -152,6 +151,8 @@ const sendCandidateEmail = async (req, res, next) => {
 
                     imageSrc = `cid:${cid}`;
                 }
+            } else if (imageUrl.startsWith('/')) {
+                imageSrc = `${req.protocol}://${req.get('host')}${imageUrl}`;
             }
         }
 
@@ -160,35 +161,10 @@ const sendCandidateEmail = async (req, res, next) => {
             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; color: #1e293b;">
         `;
 
-<<<<<<< HEAD
         if (imageSrc) {
             htmlBody += `
                 <div style="width: 100%; max-height: 240px; overflow: hidden; background-color: #f1f5f9; text-align: center;">
                     <img src="${imageSrc}" alt="${position || 'Recruitment'}" style="width: 100%; height: auto; max-height: 240px; object-fit: cover; display: block;" />
-=======
-        const attachments = [];
-        let bannerSrc = imageUrl;
-
-        if (imageUrl && /^data:image\/[\w.+-]+;base64,/i.test(imageUrl)) {
-            const match = imageUrl.match(/^data:(image\/[\w.+-]+);base64,(.*)$/is);
-            if (match) {
-                attachments.push({
-                    filename: 'banner.' + (match[1].split('/')[1] || 'png').replace('jpeg', 'jpg'),
-                    content: Buffer.from(match[2].replace(/\s/g, ''), 'base64'),
-                    contentType: match[1],
-                    cid: 'bannerimage@recruitpro'
-                });
-                bannerSrc = 'cid:bannerimage@recruitpro';
-            }
-        } else if (imageUrl && imageUrl.startsWith('/')) {
-            bannerSrc = `${req.protocol}://${req.get('host')}${imageUrl}`;
-        }
-
-        if (bannerSrc) {
-            htmlBody += `
-                <div style="width: 100%; background-color: #f1f5f9; text-align: center;">
-                    <img src="${bannerSrc}" alt="${position || 'Recruitment'}" style="width: 100%; height: auto; display: block;" />
->>>>>>> 9c4cca5e9325103813c69984dfdd3500d3e8ceef
                 </div>
             `;
         }
@@ -225,11 +201,7 @@ const sendCandidateEmail = async (req, res, next) => {
                     to: toEmail,
                     subject: subject,
                     html: htmlBody,
-<<<<<<< HEAD
-                    attachments: attachments
-=======
                     attachments
->>>>>>> 9c4cca5e9325103813c69984dfdd3500d3e8ceef
                 });
 
                 console.log(`[EMAIL DISPATCHED] Real email sent to ${toEmail}`);

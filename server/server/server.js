@@ -50,8 +50,6 @@ const startServer = async () => {
         }
         console.log("Database synchronized successfully");
 
-<<<<<<< HEAD
-=======
         // Seed default templates if table is empty
         const standardClosing = `• Venue: FUNCTIONAL OFFICE, 5171, 9th St, near Anitha Hospital, Srinivasa Nagar, Ram Nagar, Madipakkam, Chennai, Tamil Nadu 600091
 
@@ -145,7 +143,6 @@ ${standardClosing}`
             }
         }
 
->>>>>>> 9c4cca5e9325103813c69984dfdd3500d3e8ceef
         app.listen(process.env.PORT, () => {
             console.log(`Server is running on port ${process.env.PORT}`);
         });

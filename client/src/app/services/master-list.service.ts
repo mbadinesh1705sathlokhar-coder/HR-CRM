@@ -1,10 +1,10 @@
 import { Injectable, signal } from '@angular/core';
 
-const POSITIONS_KEY = 'recruitpro_master_positions';
-const SKILLS_KEY = 'recruitpro_master_skills';
-const STATUSES_KEY = 'recruitpro_master_statuses';
-const QUALIFICATIONS_KEY = 'recruitpro_master_qualifications';
-const REPORT_DESCRIPTIONS_KEY = 'recruitpro_master_report_descriptions';
+const POSITIONS_KEY = 'sathlokhar_master_positions';
+const SKILLS_KEY = 'sathlokhar_master_skills';
+const STATUSES_KEY = 'sathlokhar_master_statuses';
+const QUALIFICATIONS_KEY = 'sathlokhar_master_qualifications';
+const REPORT_DESCRIPTIONS_KEY = 'sathlokhar_master_report_descriptions';
 
 const DEFAULT_QUALIFICATIONS: string[] = [
   '10th',
@@ -78,7 +78,7 @@ export class MasterListService {
 
   private loadStored(key: string, defaults: string[]): string[] {
     try {
-      const stored = localStorage.getItem(key);
+      const stored = localStorage.getItem(key) || localStorage.getItem(key.replace('sathlokhar', 'recruitpro'));
       if (stored) {
         const parsed = JSON.parse(stored);
         if (Array.isArray(parsed) && parsed.length > 0) {

@@ -1,6 +1,7 @@
 require('dotenv').config();
 const sequelize = require('./config/db');
 const Candidate = require('./models/Candidate');
+const EmailTemplate = require('./models/EmailTemplate');
 
 const sampleCandidates = [
   {
@@ -75,9 +76,6 @@ const seedData = async () => {
       await Candidate.bulkCreate(sampleCandidates);
       console.log(`Successfully seeded ${sampleCandidates.length} candidate profiles!`);
     } else {
-<<<<<<< HEAD
-      console.log(`Database already has ${count} candidates. Skipping seed.`);
-=======
       console.log(`Database already has ${count} candidates. Skipping candidate seed.`);
     }
 
@@ -184,7 +182,6 @@ Sathlokhar Synergies  E&C Global Limited`
       console.log(`Successfully seeded default email templates!`);
     } else {
       console.log(`Database already has ${templateCount} email templates. Skipping template seed.`);
->>>>>>> 9c4cca5e9325103813c69984dfdd3500d3e8ceef
     }
     process.exit(0);
   } catch (error) {

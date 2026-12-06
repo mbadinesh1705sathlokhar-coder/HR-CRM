@@ -11,14 +11,14 @@ import { TodoListComponent } from './components/todo-list/todo-list';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'candidates', pathMatch: 'full' },
-  { path: 'candidates', component: CandidateListComponent, title: 'RecruitPro | Candidates Pipeline' },
-  { path: 'interested-candidates', component: InterestedCandidatesComponent, title: 'RecruitPro | Interested Candidates' },
-  { path: 'data-history', component: DataHistoryComponent, title: 'RecruitPro | Data History' },
-  { path: 'templates', component: TemplateListComponent, title: 'RecruitPro | Email Templates' },
-  { path: 'interviews', component: InterviewListComponent, title: 'RecruitPro | Interview Schedules' },
-  { path: 'add-list', component: MasterListComponent, title: 'RecruitPro | Add List & Master Options' },
-  { path: 'whatsapp', component: WhatsAppChatComponent, title: 'RecruitPro | WhatsApp' },
-  { path: 'report', component: ReportListComponent, title: 'Report' },
-  { path: 'todo-list', component: TodoListComponent, title: 'RecruitPro | To-Do List' },
+  { path: 'candidates', component: CandidateListComponent, title: 'Sathlokhar | Candidates Pipeline' },
+  { path: 'interested-candidates', component: InterestedCandidatesComponent, title: 'Sathlokhar | Interested Candidates' },
+  { path: 'data-history', component: DataHistoryComponent, title: 'Sathlokhar | Data History' },
+  { path: 'templates', component: TemplateListComponent, title: 'Sathlokhar | Email Templates' },
+  { path: 'interviews', component: InterviewListComponent, title: 'Sathlokhar | Interview Schedules' },
+  { path: 'add-list', component: MasterListComponent, title: 'Sathlokhar | Add List & Master Options' },
+  { path: 'whatsapp', component: WhatsAppChatComponent, title: 'Sathlokhar | WhatsApp' },
+  { path: 'report', component: ReportListComponent, title: 'Sathlokhar | Report' },
+  { path: 'todo-list', component: TodoListComponent, title: 'Sathlokhar | To-Do List' },
   { path: '**', redirectTo: 'candidates' }
 ];

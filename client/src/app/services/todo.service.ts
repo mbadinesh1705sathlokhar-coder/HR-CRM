@@ -219,7 +219,7 @@ export class TodoService {
   private showBrowserNotification(todo: TodoItem): void {
     if (typeof window === 'undefined' || !('Notification' in window)) return;
     if (Notification.permission === 'granted') {
-      new Notification('RecruitPro To-Do Reminder', {
+      new Notification('Sathlokhar To-Do Reminder', {
         body: todo.description
       });
     }

@@ -68,7 +68,7 @@ const scheduleInterview = async (req, res) => {
                 generatedLink = `https://zoom.us/j/${Math.floor(1000000000 + Math.random() * 9000000000)}`;
             } else {
                 // Default Microsoft Teams
-                generatedLink = `https://teams.microsoft.com/l/meetup-join/recruitpro-${code}`;
+                generatedLink = `https://teams.microsoft.com/l/meetup-join/sathlokhar-${code}`;
             }
         }
 

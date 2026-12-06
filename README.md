@@ -1,4 +1,4 @@
-# RecruitPro - HR Recruiter CRM & Candidate Management System
+# Sathlokhar - HR Recruiter CRM & Candidate Management System
 
 A full-stack HR Recruiter application featuring an **Express & Sequelize (MySQL)** backend and a modern **Angular (v21)** frontend client.
 
