@@ -1,7 +1,7 @@
 import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { 
   Candidate, 
   CandidateStatus, 
@@ -42,7 +42,18 @@ export class CandidateListComponent implements OnInit {
   readonly masterList = inject(MasterListService);
   private readonly toast = inject(ToastService);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   readonly Math = Math;
+
+  private readonly monthNames = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+  ];
+
+  activeMonthKey = '';
+  activeMonthLabel = '';
+  isViewingCurrentMonth = true;
 
   candidates: Candidate[] = [];
   interviews: Interview[] = [];
@@ -94,6 +105,8 @@ export class CandidateListComponent implements OnInit {
 
   // Export State
   isExporting = false;
+  isCopying = false;
+  isCopied = false;
   showExportDropdown = false;
 
   get allStatuses(): string[] {
@@ -101,9 +114,67 @@ export class CandidateListComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.loadCandidates();
-    this.loadStats();
+    this.route.queryParams.subscribe(params => {
+      const monthParam = params['month'];
+      if (monthParam) {
+        this.applyMonth(monthParam);
+      } else {
+        this.applyToday();
+      }
+      this.currentPage = 1;
+      this.selectedStatus = 'ALL';
+      this.loadCandidates();
+      this.loadStats();
+    });
     this.loadInterviews();
+  }
+
+  private getCurrentMonthKey(): string {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  }
+
+  private applyToday(): void {
+    const now = new Date();
+    const year = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, '0');
+    const todayStr = `${year}-${mm}-${dd}`;
+
+    this.activeMonthKey = `${year}-${mm}`;
+    this.startDate = todayStr;
+    this.endDate = todayStr;
+    this.activeMonthLabel = `Today (${dd}/${mm}/${year})`;
+    this.isViewingCurrentMonth = true;
+  }
+
+  private applyMonth(monthKey: string): void {
+    const match = /^(\d{4})-(\d{2})$/.exec(monthKey);
+    const now = new Date();
+    const year = match ? parseInt(match[1], 10) : now.getFullYear();
+    const month = match ? parseInt(match[2], 10) : now.getMonth() + 1;
+    const validMonth = month >= 1 && month <= 12 ? month : now.getMonth() + 1;
+
+    const mm = String(validMonth).padStart(2, '0');
+    const lastDay = new Date(year, validMonth, 0).getDate();
+    const dd = String(lastDay).padStart(2, '0');
+
+    this.activeMonthKey = `${year}-${mm}`;
+    this.startDate = `${year}-${mm}-01`;
+    this.endDate = `${year}-${mm}-${dd}`;
+    this.activeMonthLabel = `${this.monthNames[validMonth - 1]} File (01/${mm}/${year} - ${dd}/${mm}/${year})`;
+    this.isViewingCurrentMonth = false;
+  }
+
+  goToCurrentMonth(): void {
+    if (this.route.snapshot.queryParams['month']) {
+      this.router.navigate(['/candidates']);
+    } else {
+      this.applyToday();
+      this.currentPage = 1;
+      this.loadCandidates();
+      this.loadStats();
+    }
   }
 
   loadCandidates(): void {
@@ -135,7 +206,7 @@ export class CandidateListComponent implements OnInit {
   }
 
   loadStats(): void {
-    this.candidateService.getStats().subscribe({
+    this.candidateService.getStats(this.startDate || undefined, this.endDate || undefined).subscribe({
       next: (res) => {
         if (res.data) {
           this.stats = res.data;
@@ -184,15 +255,21 @@ export class CandidateListComponent implements OnInit {
   }
 
   onDateRangeChange(): void {
+    this.activeMonthLabel = '';
+    this.isViewingCurrentMonth = false;
     this.currentPage = 1;
     this.loadCandidates();
+    this.loadStats();
   }
 
   clearDateRange(): void {
     this.startDate = '';
     this.endDate = '';
+    this.activeMonthLabel = '';
+    this.isViewingCurrentMonth = false;
     this.currentPage = 1;
     this.loadCandidates();
+    this.loadStats();
   }
 
   toggleDateSort(): void {
@@ -235,18 +312,17 @@ export class CandidateListComponent implements OnInit {
   updateCandidateStatus(candidate: Candidate, newStatus: CandidateStatus): void {
     if (candidate.status === newStatus || !candidate.id) return;
 
-    if (newStatus === 'Interview') {
-      this.openScheduleModal(candidate);
-      return;
-    }
-
     const oldStatus = candidate.status;
     candidate.status = newStatus;
 
     this.candidateService.updateCandidate(candidate.id, { status: newStatus }).subscribe({
-      next: () => {
+      next: (res) => {
         this.toast.success(`Updated ${candidate.fullName} to ${newStatus}`);
+        this.loadCandidates();
         this.loadStats();
+        if (newStatus === 'Interview') {
+          this.openScheduleModal(res.data || candidate);
+        }
         this.cdr.markForCheck();
       },
       error: (err) => {
@@ -332,6 +408,7 @@ export class CandidateListComponent implements OnInit {
     if (idx !== -1) {
       this.candidates[idx] = updatedCandidate;
     }
+    this.loadCandidates();
     this.loadStats();
     this.cdr.markForCheck();
   }
@@ -381,13 +458,107 @@ export class CandidateListComponent implements OnInit {
     return skillsStr.split(',').map(s => s.trim()).filter(Boolean);
   }
 
+  // Same filters/sort as the on-screen list, but all pages (no pagination)
+  private getExportParams() {
+    return {
+      limit: 1000,
+      search: this.searchQuery,
+      status: this.selectedStatus === 'ALL' ? undefined : this.selectedStatus,
+      sort: this.selectedSort,
+      startDate: this.startDate || undefined,
+      endDate: this.endDate || undefined
+    };
+  }
+
+  // Copy plain-text candidate list to clipboard
+  copyCandidatesText(): void {
+    this.isCopying = true;
+    this.showExportDropdown = false;
+    this.cdr.markForCheck();
+
+    this.candidateService.getCandidates(this.getExportParams()).subscribe({
+      next: (res) => {
+        this.isCopying = false;
+        this.cdr.markForCheck();
+        const list = res.data || [];
+        if (list.length === 0) {
+          this.toast.info('No candidate records available to copy.');
+          return;
+        }
+
+        const d = new Date();
+        const formattedDate = `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
+        const sheetLabel = this.activeMonthLabel || 'All Time';
+        const lines: string[] = [
+          `Candidates List (${sheetLabel}) - Date: ${formattedDate}`,
+          `Total Candidates: ${list.length}`,
+          ''
+        ];
+
+        list.forEach((c, i) => {
+          const inv = this.getCandidateInterview(c.id);
+          const parts: string[] = [
+            `${i + 1}. ${c.fullName || 'N/A'}`,
+            c.jobPosition ? `Role: ${c.jobPosition}` : '',
+            c.phone ? `Phone: ${c.phone}` : '',
+            c.email ? `Email: ${c.email}` : '',
+            c.experience !== undefined && c.experience !== null ? `Exp: ${c.experience} yrs` : '',
+            c.status ? `Status: ${c.status}` : '',
+            inv ? `Interview: ${inv.interviewDate} at ${inv.interviewTime}` : '',
+            c.remarks ? `Remarks: ${c.remarks}` : ''
+          ].filter(Boolean);
+          lines.push(parts.join(' | '));
+        });
+
+        const text = lines.join('\n');
+        const onSuccess = () => {
+          this.isCopied = true;
+          this.cdr.markForCheck();
+          this.toast.success(`Copied ${list.length} candidate${list.length === 1 ? '' : 's'} to clipboard!`);
+          setTimeout(() => {
+            this.isCopied = false;
+            this.cdr.markForCheck();
+          }, 2000);
+        };
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(onSuccess).catch(() => this.fallbackCopy(text, onSuccess));
+        } else {
+          this.fallbackCopy(text, onSuccess);
+        }
+      },
+      error: () => {
+        this.isCopying = false;
+        this.cdr.markForCheck();
+        this.toast.error('Failed to copy candidate records.');
+      }
+    });
+  }
+
+  private fallbackCopy(text: string, onSuccess: () => void): void {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    try {
+      document.execCommand('copy');
+      onSuccess();
+    } catch {
+      this.toast.error('Failed to copy candidate records.');
+    } finally {
+      document.body.removeChild(textarea);
+    }
+  }
+
   // Export to Excel (CSV with UTF-8 BOM)
   exportToExcel(): void {
     this.isExporting = true;
     this.showExportDropdown = false;
     this.cdr.markForCheck();
 
-    this.candidateService.getCandidates({ limit: 1000 }).subscribe({
+    this.candidateService.getCandidates(this.getExportParams()).subscribe({
       next: (res) => {
         this.isExporting = false;
         this.cdr.markForCheck();
@@ -404,6 +575,7 @@ export class CandidateListComponent implements OnInit {
           'Email',
           'Phone',
           'Experience (Years)',
+          'Qualification',
           'Skills',
           'Pipeline Status',
           'Interview Schedule',
@@ -424,6 +596,7 @@ export class CandidateListComponent implements OnInit {
             `"${(c.email || '').replace(/"/g, '""')}"`,
             `"${(c.phone || '').replace(/"/g, '""')}"`,
             c.experience ?? 0,
+            `"${(c.qualification || '').replace(/"/g, '""')}"`,
             `"${(c.skills || '').replace(/"/g, '""')}"`,
             `"${(c.status || '').replace(/"/g, '""')}"`,
             `"${schedStr.replace(/"/g, '""')}"`,
@@ -459,7 +632,7 @@ export class CandidateListComponent implements OnInit {
     this.showExportDropdown = false;
     this.cdr.markForCheck();
 
-    this.candidateService.getCandidates({ limit: 1000 }).subscribe({
+    this.candidateService.getCandidates(this.getExportParams()).subscribe({
       next: (res) => {
         this.isExporting = false;
         this.cdr.markForCheck();
@@ -487,6 +660,7 @@ export class CandidateListComponent implements OnInit {
               <td>${c.jobPosition}</td>
               <td>${c.email}<br><span style="color:#64748b; font-size:11px;">${c.phone}</span></td>
               <td style="text-align: center;">${c.experience} yr(s)</td>
+              <td>${c.qualification || '—'}</td>
               <td style="font-size: 11px; max-width: 180px;">${c.skills || '—'}</td>
               <td><span class="badge status-${(c.status || '').toLowerCase()}">${c.status}</span></td>
               <td style="font-size: 11px;">${sched}</td>
@@ -556,6 +730,7 @@ export class CandidateListComponent implements OnInit {
                   <th>Target Role</th>
                   <th>Contact Details</th>
                   <th style="text-align: center;">Exp</th>
+                  <th>Qualification</th>
                   <th>Key Skills</th>
                   <th>Pipeline Status</th>
                   <th>Interview Schedule</th>

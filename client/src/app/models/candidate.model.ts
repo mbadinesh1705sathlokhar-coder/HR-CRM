@@ -7,6 +7,7 @@ export interface Candidate {
   phone: string;
   skills: string;
   experience: number;
+  qualification?: string | null;
   jobPosition: string;
   status: CandidateStatus;
   remarks?: string | null;
@@ -47,4 +48,27 @@ export interface PipelineStats {
   interview: number;
   selected: number;
   rejected: number;
+}
+
+export interface MonthlyHistoryItem {
+  year: number;
+  month: number;
+  monthKey: string;
+  fileName: string;
+  monthLabel: string;
+  startDate: string;
+  endDate: string;
+  dateRange: string;
+  total: number;
+  applied: number;
+  screening: number;
+  interview: number;
+  selected: number;
+  rejected: number;
+}
+
+export interface MonthlyHistoryResponse {
+  success: boolean;
+  count: number;
+  data: MonthlyHistoryItem[];
 }

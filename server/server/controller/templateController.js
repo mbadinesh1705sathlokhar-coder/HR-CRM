@@ -160,20 +160,46 @@ const sendCandidateEmail = async (req, res, next) => {
             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; color: #1e293b;">
         `;
 
+<<<<<<< HEAD
         if (imageSrc) {
             htmlBody += `
                 <div style="width: 100%; max-height: 240px; overflow: hidden; background-color: #f1f5f9; text-align: center;">
                     <img src="${imageSrc}" alt="${position || 'Recruitment'}" style="width: 100%; height: auto; max-height: 240px; object-fit: cover; display: block;" />
+=======
+        const attachments = [];
+        let bannerSrc = imageUrl;
+
+        if (imageUrl && /^data:image\/[\w.+-]+;base64,/i.test(imageUrl)) {
+            const match = imageUrl.match(/^data:(image\/[\w.+-]+);base64,(.*)$/is);
+            if (match) {
+                attachments.push({
+                    filename: 'banner.' + (match[1].split('/')[1] || 'png').replace('jpeg', 'jpg'),
+                    content: Buffer.from(match[2].replace(/\s/g, ''), 'base64'),
+                    contentType: match[1],
+                    cid: 'bannerimage@recruitpro'
+                });
+                bannerSrc = 'cid:bannerimage@recruitpro';
+            }
+        } else if (imageUrl && imageUrl.startsWith('/')) {
+            bannerSrc = `${req.protocol}://${req.get('host')}${imageUrl}`;
+        }
+
+        if (bannerSrc) {
+            htmlBody += `
+                <div style="width: 100%; background-color: #f1f5f9; text-align: center;">
+                    <img src="${bannerSrc}" alt="${position || 'Recruitment'}" style="width: 100%; height: auto; display: block;" />
+>>>>>>> 9c4cca5e9325103813c69984dfdd3500d3e8ceef
                 </div>
             `;
         }
+
 
         htmlBody += `
                 <div style="padding: 24px; line-height: 1.6;">
                     ${content.replace(/\n/g, '<br/>')}
                 </div>
                 <div style="padding: 16px 24px; background-color: #f8fafc; border-top: 1px solid #e2e8f0; font-size: 12px; color: #64748b; text-align: center;">
-                    <p style="margin: 0;">Sent via RecruitPro HR Management System</p>
+                    <p style="margin: 0;">Sent via Sathlokhar Synergies Global Limited</p>
                 </div>
             </div>
         `;
@@ -195,11 +221,15 @@ const sendCandidateEmail = async (req, res, next) => {
                 });
 
                 await transporter.sendMail({
-                    from: `"RecruitPro HR" <${emailUser}>`,
+                    from: `"Sathlokhar Synergies Global Limited" <${emailUser}>`,
                     to: toEmail,
                     subject: subject,
                     html: htmlBody,
+<<<<<<< HEAD
                     attachments: attachments
+=======
+                    attachments
+>>>>>>> 9c4cca5e9325103813c69984dfdd3500d3e8ceef
                 });
 
                 console.log(`[EMAIL DISPATCHED] Real email sent to ${toEmail}`);

@@ -93,24 +93,25 @@ export class SendEmailModalComponent implements OnInit {
     const dateStr = this.scheduledInterview?.interviewDate || 'Scheduled Date';
     const timeStr = this.scheduledInterview?.interviewTime || '10:00 AM';
 
-    this.emailSubject = `Interview Invitation for ${pos} Position - Sathlokhar Synergys`;
+    this.emailSubject = `Interview Invitation for ${pos} Position - Sathlokhar Synergies E&C Global Limited`;
     this.emailContent = `Dear ${candName},
 
-Thank you for your interest in the ${pos} position with Sathlokhar Synergys. We reviewed your profile and are pleased to invite you for an interview.
+Thank you for your interest in the ${pos} position with Sathlokhar Synergies E&C Global Limited. We reviewed your profile and are pleased to invite you for an interview.
 
 Interview Details:
 • Position: ${pos}
 • Date: ${dateStr}
 • Time: ${timeStr}
-• Location: Corporate Office, Sathlokhar Synergys
+• Venue: FUNCTIONAL OFFICE, 5171, 9th St, near Anitha Hospital, Srinivasa Nagar, Ram Nagar, Madipakkam, Chennai, Tamil Nadu 600091
 
-Please bring along your updated resume, academic credentials, and identification.
+Please be on Formal Dress and bring your updated resume.
 
 If you have any questions or require rescheduling, kindly reply to this email.
 
 Best regards,
 HR & Recruitment Team
-Sathlokhar Synergys`;
+Dinesh Kumar - 7401415749
+Sathlokhar Synergies  E&C Global Limited`;
     this.emailImageUrl = null;
     this.isPositionMatched = true;
   }

@@ -67,10 +67,10 @@
 }
 
 .chip-btn {
-  background-color: #f1f5f9;
-  border: 1px solid #e2e8f0;
+  background-color: var(--bg-surface-hover);
+  border: 1px solid var(--border-light);
   border-radius: var(--radius-sm);
-  color: #475569;
+  color: var(--text-secondary);
   font-size: 0.72rem;
   font-weight: 500;
   padding: 0.2rem 0.5rem;
@@ -101,7 +101,7 @@
 
 /* Resume Upload Styling */
 .resume-upload-zone {
-  border: 2px dashed #cbd5e1;
+  border: 2px dashed var(--border-strong);
   border-radius: var(--radius-md);
   padding: 1.25rem 1rem;
   display: flex;
@@ -110,17 +110,17 @@
   justify-content: center;
   gap: 0.5rem;
   cursor: pointer;
-  background-color: #f8fafc;
-  color: #64748b;
+  background-color: var(--bg-surface);
+  color: var(--text-muted);
   font-size: 0.85rem;
   font-weight: 500;
   transition: var(--transition-fast);
 }
 
 .resume-upload-zone:hover {
-  background-color: #f1f5f9;
+  background-color: var(--bg-surface-hover);
   border-color: #6366f1;
-  color: #4f46e5;
+  color: var(--primary-600);
 }
 
 .resume-upload-zone i {
@@ -133,8 +133,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 0.75rem 1rem;
-  background-color: #f0fdf4;
-  border: 1px solid #bbf7d0;
+  background-color: var(--status-selected-bg);
+  border: 1px solid var(--status-selected-border);
   border-radius: var(--radius-md);
 }
 

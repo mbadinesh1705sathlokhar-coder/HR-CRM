@@ -11,6 +11,25 @@
     </div>
   </div>
 
+  <!-- Theme Toggle -->
+  <div class="sidebar-theme-wrap">
+    <button
+      type="button"
+      class="theme-toggle-btn"
+      (click)="toggleTheme()"
+      [attr.aria-pressed]="themeService.theme() === 'dark'"
+      [attr.aria-label]="themeService.theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
+      [title]="themeService.theme() === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'">
+      <span class="theme-toggle-left">
+        <i class="bi" [ngClass]="themeService.theme() === 'dark' ? 'bi-sun-fill theme-icon-sun' : 'bi-moon-stars-fill theme-icon-moon'"></i>
+        <span class="theme-toggle-label">{{ themeService.theme() === 'dark' ? 'Light Mode' : 'Dark Mode' }}</span>
+      </span>
+      <span class="theme-switch-track" [class.is-dark]="themeService.theme() === 'dark'">
+        <span class="theme-switch-thumb"></span>
+      </span>
+    </button>
+  </div>
+
   <!-- Navigation Menu Links -->
   <nav class="sidebar-nav">
     <div class="nav-section-title">MAIN NAVIGATION</div>
@@ -22,6 +41,23 @@
       class="nav-item">
       <i class="bi bi-person-lines-fill nav-icon"></i>
       <span class="nav-text">Candidates</span>
+    </a>
+
+    <a 
+      routerLink="/interested-candidates" 
+      routerLinkActive="active" 
+      class="nav-item">
+      <i class="bi bi-star-fill nav-icon interested-icon"></i>
+      <span class="nav-text">Interested Candidates</span>
+    </a>
+
+    <a 
+      routerLink="/data-history" 
+      routerLinkActive="active" 
+      class="nav-item">
+      <i class="bi bi-file-earmark-spreadsheet-fill nav-icon"></i>
+      <span class="nav-text">Data History</span>
+      <span class="nav-badge">Sheet</span>
     </a>
 
     <a 
@@ -50,13 +86,28 @@
       <span class="nav-text">Add List</span>
     </a>
 
+    <a 
+      routerLink="/report" 
+      routerLinkActive="active" 
+      class="nav-item">
+      <i class="bi bi-bar-chart-line-fill nav-icon"></i>
+      <span class="nav-text">Report</span>
+    </a>
+
+    <a 
+      routerLink="/todo-list" 
+      routerLinkActive="active" 
+      class="nav-item">
+      <i class="bi bi-check2-square nav-icon todo-icon"></i>
+      <span class="nav-text">To-Do List</span>
+    </a>
+
     <div class="nav-section-title">COMMUNICATION</div>
 
-    <div class="nav-item disabled" title="WhatsApp Messaging (Coming soon in next update)">
+    <a routerLink="/whatsapp" routerLinkActive="active" class="nav-item">
       <i class="bi bi-whatsapp nav-icon whatsapp-icon"></i>
       <span class="nav-text">WhatsApp</span>
-      <span class="badge-coming-soon">Soon</span>
-    </div>
+    </a>
   </nav>
 
   <!-- Recruiter Profile Footer -->

@@ -1,0 +1,122 @@
+<!-- Global Top-Right Bell -->
+<div class="global-bell-wrap">
+  <button
+    type="button"
+    class="bell-trigger-btn"
+    [class.has-due]="todoService.hasDueAlarm()"
+    (click)="toggleDropdown($event)"
+    aria-label="To-Do Notifications"
+    title="To-Do Alarm Notifications">
+    <i class="bi" [ngClass]="todoService.hasDueAlarm() ? 'bi-bell-fill bell-ring-icon' : 'bi-bell'"></i>
+    @if (todoService.bellCount() > 0) {
+      <span class="bell-badge" [class.due]="todoService.hasDueAlarm()">
+        {{ todoService.bellCount() > 99 ? '99+' : todoService.bellCount() }}
+      </span>
+    }
+  </button>
+
+  @if (isOpen()) {
+    <div class="bell-dropdown" (click)="$event.stopPropagation()">
+      <div class="bell-dropdown-header">
+        <div class="bell-header-title">
+          <i class="bi bi-alarm-fill"></i>
+          <span>To-Do Notifications</span>
+          @if (todoService.bellCount() > 0) {
+            <span class="bell-count-pill">{{ todoService.bellCount() }}</span>
+          }
+        </div>
+        <a routerLink="/todo-list" class="bell-manage-link" (click)="closeDropdown()">
+          Manage <i class="bi bi-arrow-right"></i>
+        </a>
+      </div>
+
+      <div class="bell-dropdown-body">
+        @if (todoService.notifyTodos().length === 0) {
+          <div class="bell-empty">
+            <i class="bi bi-bell-slash"></i>
+            <p>No active notifications</p>
+            <span>Set any To-Do item's status to <strong>Notify</strong> to receive alarm reminders here.</span>
+          </div>
+        } @else {
+          <!-- Due / Ringing Section -->
+          @if (todoService.dueTodos().length > 0) {
+            <div class="bell-section-label due-label">
+              <i class="bi bi-alarm-fill"></i> Due Now ({{ todoService.dueTodos().length }})
+            </div>
+            @for (item of todoService.dueTodos(); track item.id) {
+              <div class="bell-item is-due">
+                <div class="bell-item-main">
+                  <div class="bell-item-desc">{{ item.description }}</div>
+                  <div class="bell-item-time due-time">
+                    <i class="bi bi-clock-fill"></i> {{ todoService.formatSchedule(item) }}
+                  </div>
+                </div>
+                <div class="bell-item-actions">
+                  <button type="button" class="bell-mini-btn done" (click)="markDone(item)" title="Mark Done">
+                    <i class="bi bi-check-lg"></i> Done
+                  </button>
+                  <button type="button" class="bell-mini-btn snooze" (click)="snooze(item, 5)" title="Snooze 5 minutes">
+                    <i class="bi bi-clock-history"></i> +5m
+                  </button>
+                </div>
+              </div>
+            }
+          }
+
+          <!-- Upcoming Section -->
+          @if (todoService.upcomingTodos().length > 0) {
+            <div class="bell-section-label">
+              <i class="bi bi-calendar-event"></i> Upcoming Alarms ({{ todoService.upcomingTodos().length }})
+            </div>
+            @for (item of todoService.upcomingTodos(); track item.id) {
+              <div class="bell-item">
+                <div class="bell-item-main">
+                  <div class="bell-item-desc">{{ item.description }}</div>
+                  <div class="bell-item-time">
+                    <i class="bi bi-alarm"></i> {{ todoService.formatSchedule(item) }}
+                  </div>
+                </div>
+                <div class="bell-item-actions">
+                  <button type="button" class="bell-mini-btn done" (click)="markDone(item)" title="Mark Done">
+                    <i class="bi bi-check-lg"></i> Done
+                  </button>
+                </div>
+              </div>
+            }
+          }
+        }
+      </div>
+    </div>
+  }
+</div>
+
+<!-- Ringing Alarm Alert Stack (Bottom-Right) -->
+@if (todoService.ringingAlarms().length > 0) {
+  <div class="alarm-stack">
+    @for (alarm of todoService.ringingAlarms(); track alarm.id) {
+      <div class="alarm-card">
+        <div class="alarm-card-head">
+          <div class="alarm-card-badge">
+            <i class="bi bi-alarm-fill bell-ring-icon"></i>
+            <span>TO-DO ALARM</span>
+          </div>
+          <button type="button" class="alarm-dismiss-x" (click)="dismissAlarm(alarm)" title="Dismiss">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+        <div class="alarm-card-desc">{{ alarm.description }}</div>
+        <div class="alarm-card-time">
+          <i class="bi bi-clock"></i> {{ todoService.formatSchedule(alarm) }}
+        </div>
+        <div class="alarm-card-actions">
+          <button type="button" class="btn btn-primary btn-sm" (click)="markDone(alarm)">
+            <i class="bi bi-check-lg"></i> Mark Done
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" (click)="snooze(alarm, 5)">
+            <i class="bi bi-clock-history"></i> Snooze 5m
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+}

@@ -19,6 +19,16 @@
     </div>
 
     <div class="nav-actions">
+      <!-- Copy Text Button -->
+      <button
+        type="button"
+        class="btn btn-outline-primary btn-sm btn-export"
+        (click)="copyCandidatesText()"
+        [disabled]="isCopying">
+        <i class="bi" [ngClass]="isCopied ? 'bi-check-lg' : 'bi-clipboard'"></i>
+        <span>{{ isCopied ? 'Copied' : (isCopying ? 'Copying...' : 'Copy Text') }}</span>
+      </button>
+
       <!-- Export Dropdown -->
       <div class="export-dropdown-wrap">
         <button 
@@ -60,6 +70,31 @@
 
   <!-- Main Content Container -->
   <main class="crm-main">
+
+    <!-- Active Monthly Sheet Banner -->
+    <section class="month-sheet-banner">
+      <div class="month-banner-left">
+        <i class="bi bi-file-earmark-spreadsheet-fill"></i>
+        @if (activeMonthLabel) {
+          <span class="month-banner-title">{{ activeMonthLabel }}</span>
+        } @else {
+          <span class="month-banner-title">All Time / Custom Date Range</span>
+        }
+        @if (!isViewingCurrentMonth) {
+          <span class="month-banner-hint">Historical data — changing status to Interview moves the candidate to the current month.</span>
+        }
+      </div>
+      <div class="month-banner-actions">
+        @if (!isViewingCurrentMonth) {
+          <button type="button" class="btn-month-action primary" (click)="goToCurrentMonth()">
+            <i class="bi bi-calendar-check"></i> Today
+          </button>
+        }
+        <a routerLink="/data-history" class="btn-month-action">
+          <i class="bi bi-folder2-open"></i> Data History
+        </a>
+      </div>
+    </section>
 
     <!-- Pipeline Metric Dashboard Cards -->
     <section class="metrics-grid">
@@ -318,6 +353,7 @@
               <th>Candidate</th>
               <th>Target Role</th>
               <th>Experience</th>
+              <th>Qualification</th>
               <th>Contact</th>
               <th>Key Skills</th>
               <th>Pipeline Status</th>
@@ -361,18 +397,35 @@
                   </span>
                 </td>
 
+                <!-- Qualification -->
+                <td>
+                  <span class="cell-role">{{ candidate.qualification || '—' }}</span>
+                </td>
+
                 <!-- Contact -->
                 <td>
                   <div class="cell-contact">
-                    <button 
-                      type="button" 
-                      class="contact-link email-btn-trigger" 
-                      (click)="openEmailModal(candidate, $event)"
-                      title="Send Template Email to this Candidate">
-                      <i class="bi bi-envelope-fill text-primary"></i>
-                      <span>{{ candidate.email }}</span>
-                      <span class="badge-email-cta"><i class="bi bi-send-fill"></i> Email</span>
-                    </button>
+                    @if (candidate.status === 'Interview') {
+                      <button 
+                        type="button" 
+                        class="contact-link email-btn-trigger" 
+                        (click)="openEmailModal(candidate, $event)"
+                        title="Send Template Email to this Candidate">
+                        <i class="bi bi-envelope-fill text-primary"></i>
+                        <span>{{ candidate.email }}</span>
+                        <span class="badge-email-cta"><i class="bi bi-send-fill"></i> Email</span>
+                      </button>
+                    } @else {
+                      <span class="contact-link">
+                        <i class="bi bi-envelope"></i>
+                        <span>{{ candidate.email }}</span>
+                      </span>
+                    }
+                    @if (candidate.status === 'Interview') {
+                      <a routerLink="/whatsapp" [queryParams]="{ phone: candidate.phone }" class="contact-link" style="color:#16a34a" title="Open WhatsApp chat" (click)="$event.stopPropagation()">
+                        <i class="bi bi-whatsapp"></i> <span>WhatsApp</span>
+                      </a>
+                    }
                     <a 
                       [href]="'tel:' + candidate.phone" 
                       class="contact-link" 
@@ -527,11 +580,22 @@
             }
 
             <div class="card-contacts">
-              <button type="button" class="contact-link email-btn-trigger" (click)="openEmailModal(candidate, $event)" title="Send Template Email">
-                <i class="bi bi-envelope-fill text-primary"></i> 
-                <span>{{ candidate.email }}</span>
-                <span class="badge-email-cta"><i class="bi bi-send-fill"></i> Email</span>
-              </button>
+              @if (candidate.status === 'Interview') {
+                <button type="button" class="contact-link email-btn-trigger" (click)="openEmailModal(candidate, $event)" title="Send Template Email">
+                  <i class="bi bi-envelope-fill text-primary"></i> 
+                  <span>{{ candidate.email }}</span>
+                  <span class="badge-email-cta"><i class="bi bi-send-fill"></i> Email</span>
+                </button>
+              } @else {
+                <span class="contact-link">
+                  <i class="bi bi-envelope"></i> {{ candidate.email }}
+                </span>
+              }
+              @if (candidate.status === 'Interview') {
+                <a routerLink="/whatsapp" [queryParams]="{ phone: candidate.phone }" class="contact-link" style="color:#16a34a" title="Open WhatsApp chat" (click)="$event.stopPropagation()">
+                  <i class="bi bi-whatsapp"></i> WhatsApp
+                </a>
+              }
               <a [href]="'tel:' + candidate.phone" class="contact-link" (click)="$event.stopPropagation()">
                 <i class="bi bi-telephone"></i> {{ candidate.phone }}
               </a>

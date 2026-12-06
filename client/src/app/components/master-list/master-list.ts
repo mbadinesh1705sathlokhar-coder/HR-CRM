@@ -18,7 +18,7 @@ export class MasterListComponent implements OnInit {
   private readonly toast = inject(ToastService);
   private readonly cdr = inject(ChangeDetectorRef);
 
-  activeTab: 'positions' | 'skills' | 'statuses' = 'positions';
+  activeTab: 'positions' | 'skills' | 'statuses' | 'qualifications' | 'reportDescriptions' = 'positions';
 
   // Position inputs & edit
   newPosition = '';
@@ -34,6 +34,16 @@ export class MasterListComponent implements OnInit {
   newStatus = '';
   editingStatus: string | null = null;
   editStatusValue = '';
+
+  // Qualification inputs & edit
+  newQualification = '';
+  editingQualification: string | null = null;
+  editQualificationValue = '';
+
+  // Report description inputs & edit
+  newReportDescription = '';
+  editingReportDescription: string | null = null;
+  editReportDescriptionValue = '';
 
   ngOnInit(): void {}
 
@@ -184,6 +194,98 @@ export class MasterListComponent implements OnInit {
     } else {
       this.toast.error('Cannot delete the last remaining status.');
     }
+    this.cdr.markForCheck();
+  }
+
+  // Qualification actions
+  addQualification(): void {
+    const clean = this.newQualification.trim();
+    if (!clean) {
+      this.toast.error('Please enter a qualification name.');
+      return;
+    }
+    if (this.masterList.addQualification(clean)) {
+      this.toast.success(`Qualification "${clean}" added!`);
+      this.newQualification = '';
+    } else {
+      this.toast.error(`Qualification "${clean}" already exists.`);
+    }
+    this.cdr.markForCheck();
+  }
+
+  startEditQualification(q: string): void {
+    this.editingQualification = q;
+    this.editQualificationValue = q;
+  }
+
+  cancelEditQualification(): void {
+    this.editingQualification = null;
+    this.editQualificationValue = '';
+  }
+
+  saveEditQualification(oldQ: string): void {
+    const clean = this.editQualificationValue.trim();
+    if (!clean) {
+      this.toast.error('Qualification name cannot be empty.');
+      return;
+    }
+    if (this.masterList.updateQualification(oldQ, clean)) {
+      this.toast.success(`Qualification updated to "${clean}"!`);
+      this.editingQualification = null;
+      this.editQualificationValue = '';
+    }
+    this.cdr.markForCheck();
+  }
+
+  deleteQualification(q: string): void {
+    this.masterList.deleteQualification(q);
+    this.toast.info(`Qualification "${q}" removed.`);
+    this.cdr.markForCheck();
+  }
+
+  // Report Description actions
+  addReportDescription(): void {
+    const clean = this.newReportDescription.trim();
+    if (!clean) {
+      this.toast.error('Please enter a description.');
+      return;
+    }
+    if (this.masterList.addReportDescription(clean)) {
+      this.toast.success(`Description "${clean}" added!`);
+      this.newReportDescription = '';
+    } else {
+      this.toast.error(`Description "${clean}" already exists.`);
+    }
+    this.cdr.markForCheck();
+  }
+
+  startEditReportDescription(d: string): void {
+    this.editingReportDescription = d;
+    this.editReportDescriptionValue = d;
+  }
+
+  cancelEditReportDescription(): void {
+    this.editingReportDescription = null;
+    this.editReportDescriptionValue = '';
+  }
+
+  saveEditReportDescription(oldD: string): void {
+    const clean = this.editReportDescriptionValue.trim();
+    if (!clean) {
+      this.toast.error('Description cannot be empty.');
+      return;
+    }
+    if (this.masterList.updateReportDescription(oldD, clean)) {
+      this.toast.success(`Description updated to "${clean}"!`);
+      this.editingReportDescription = null;
+      this.editReportDescriptionValue = '';
+    }
+    this.cdr.markForCheck();
+  }
+
+  deleteReportDescription(d: string): void {
+    this.masterList.deleteReportDescription(d);
+    this.toast.info(`Description "${d}" removed.`);
     this.cdr.markForCheck();
   }
 }

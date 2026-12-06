@@ -1,0 +1,114 @@
+<div class="wa-page">
+
+  <!-- Contacts pane -->
+  <aside class="wa-contacts">
+    <div class="wa-contacts-head">
+      <div class="wa-head-row">
+        <h2><i class="bi bi-whatsapp"></i> WhatsApp</h2>
+        <button
+          type="button"
+          class="wa-theme-btn"
+          (click)="themeService.toggleTheme()"
+          [attr.aria-pressed]="themeService.theme() === 'dark'"
+          [attr.aria-label]="themeService.theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
+          [title]="themeService.theme() === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'">
+          <i class="bi" [ngClass]="themeService.theme() === 'dark' ? 'bi-sun-fill' : 'bi-moon-stars-fill'"></i>
+        </button>
+      </div>
+      <div class="wa-search">
+        <i class="bi bi-search"></i>
+        <input type="text" placeholder="Search name or number" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+      </div>
+      <div class="wa-tabs">
+        <button type="button" [class.active]="tab() === 'chats'" (click)="tab.set('chats')">Chats</button>
+        <button type="button" [class.active]="tab() === 'all'" (click)="tab.set('all')">All contacts</button>
+      </div>
+    </div>
+
+    <div class="wa-contact-list">
+      @if (loadingContacts) {
+        <div class="wa-empty">Loading contacts…</div>
+      } @else if (filtered().length === 0) {
+        <div class="wa-empty">
+          {{ tab() === 'chats' ? 'No conversations yet. Open "All contacts" to start one.' : 'No contacts found.' }}
+        </div>
+      }
+      @for (c of filtered(); track c.phone) {
+        <button type="button" class="wa-contact" [class.active]="selected()?.phone === c.phone" (click)="select(c)">
+          <div class="wa-avatar">{{ initials(c.name) }}</div>
+          <div class="wa-contact-body">
+            <div class="wa-contact-top">
+              <span class="wa-name">{{ c.name }}</span>
+              @if (c.lastAt) { <span class="wa-time">{{ c.lastAt | date:'shortTime' }}</span> }
+            </div>
+            <div class="wa-contact-bottom">
+              <span class="wa-last">
+                @if (c.lastMessage) {
+                  @if (c.lastDirection === 'out') { <i class="bi bi-check2"></i> }
+                  {{ c.lastMessage }}
+                } @else {
+                  <em>{{ c.jobPosition || c.displayPhone }}</em>
+                }
+              </span>
+              @if (c.unread > 0) { <span class="wa-unread">{{ c.unread }}</span> }
+            </div>
+          </div>
+        </button>
+      }
+    </div>
+  </aside>
+
+  <!-- Conversation pane -->
+  <section class="wa-chat">
+    @if (!selected()) {
+      <div class="wa-placeholder">
+        <i class="bi bi-chat-dots"></i>
+        <h3>Select a contact</h3>
+        <p>Pick a candidate on the left to view the conversation history and send a message.</p>
+      </div>
+    } @else {
+      <header class="wa-chat-head">
+        <div class="wa-avatar">{{ initials(selected()!.name) }}</div>
+        <div>
+          <div class="wa-name">{{ selected()!.name }}</div>
+          <div class="wa-sub">
+            {{ selected()!.displayPhone }}
+            @if (selected()!.jobPosition) { · {{ selected()!.jobPosition }} }
+          </div>
+        </div>
+      </header>
+
+      <div class="wa-thread">
+        @if (messages().length === 0) {
+          <div class="wa-empty">No messages yet. Say hello 👋</div>
+        }
+        @for (m of messages(); track m.id; let i = $index) {
+          @if (isNewDay(i)) {
+            <div class="wa-day"><span>{{ dayLabel(m.createdAt) }}</span></div>
+          }
+          <div class="wa-bubble" [class.out]="m.direction === 'out'" [class.in]="m.direction === 'in'">
+            <div class="wa-text">{{ m.body }}</div>
+            <div class="wa-meta">
+              {{ m.createdAt | date:'shortTime' }}
+              @if (m.direction === 'out') {
+                @if (m.status === 'failed') { <i class="bi bi-exclamation-circle text-danger" title="Failed"></i> }
+                @else if (m.status === 'read') { <i class="bi bi-check2-all read" title="Read"></i> }
+                @else if (m.status === 'delivered') { <i class="bi bi-check2-all" title="Delivered"></i> }
+                @else if (m.status === 'simulated') { <i class="bi bi-clock" title="Simulated, not delivered"></i> }
+                @else { <i class="bi bi-check2" title="Sent"></i> }
+              }
+            </div>
+          </div>
+        }
+        <div #threadEnd></div>
+      </div>
+
+      <footer class="wa-compose">
+        <textarea rows="1" placeholder="Type a message" [(ngModel)]="draft" (keydown.enter)="onEnter($event)"></textarea>
+        <button type="button" class="wa-send" [disabled]="sending || !draft.trim()" (click)="send()" title="Send">
+          <i class="bi bi-send-fill"></i>
+        </button>
+      </footer>
+    }
+  </section>
+</div>

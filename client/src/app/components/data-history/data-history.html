@@ -1,0 +1,152 @@
+<div class="crm-shell">
+
+  <app-sidebar></app-sidebar>
+
+  <div class="shell-content">
+
+    <header class="content-header">
+      <div class="header-left">
+        <div class="breadcrumb-row">
+          <h1 class="page-title">
+            @if (selectedYear) {
+              <button type="button" class="breadcrumb-link" (click)="backToYears()">Data History</button>
+              <i class="bi bi-chevron-right breadcrumb-sep"></i>
+              <span>{{ selectedYear }} File</span>
+            } @else {
+              Data History
+            }
+          </h1>
+        </div>
+        <p class="page-subtitle">
+          <i class="bi bi-table"></i>
+          @if (selectedYear) {
+            Monthly Candidate Data Sheets for {{ selectedYear }} — click any month file to view in All Candidates
+          } @else {
+            Yearly Candidate Data Sheets — click a year file to view its monthly files
+          }
+        </p>
+      </div>
+
+      @if (selectedYear) {
+        <button type="button" class="btn-back" (click)="backToYears()">
+          <i class="bi bi-arrow-left"></i> Back to Years
+        </button>
+      }
+    </header>
+
+    <main class="page-body">
+      <section class="master-card">
+        <div class="items-table-wrap">
+
+          <!-- Level 1: Year Files Table -->
+          @if (!selectedYear) {
+            <table class="items-table">
+              <thead>
+                <tr>
+                  <th style="width: 55px;">#</th>
+                  <th>Year File</th>
+                  <th style="width: 110px;">Months</th>
+                  <th style="width: 130px;">All Candidates</th>
+                  <th style="width: 90px;">Applied</th>
+                  <th style="width: 95px;">Screening</th>
+                  <th style="width: 95px;">Interview</th>
+                  <th style="width: 90px;">Selected</th>
+                  <th style="width: 90px;">Rejected</th>
+                  <th style="width: 110px; text-align: right;">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                @if (isLoading) {
+                  <tr><td colspan="10" class="empty-cell">Loading year files...</td></tr>
+                } @else if (yearGroups.length === 0) {
+                  <tr><td colspan="10" class="empty-cell">No data available yet.</td></tr>
+                }
+                @for (group of yearGroups; track group.year; let idx = $index) {
+                  <tr class="item-row clickable-row" (click)="openYearFile(group)">
+                    <td class="col-num">{{ idx + 1 }}</td>
+                    <td>
+                      <div class="file-name-cell">
+                        <i class="bi bi-folder-fill folder-icon"></i>
+                        <span class="item-title">{{ group.fileName }}</span>
+                        @if (isCurrentYear(group.year)) {
+                          <span class="current-badge">Current</span>
+                        }
+                      </div>
+                    </td>
+                    <td class="date-range-cell">{{ group.monthCount }} {{ group.monthCount === 1 ? 'Month' : 'Months' }}</td>
+                    <td><span class="count-badge total">{{ group.total }}</span></td>
+                    <td><span class="count-pill applied">{{ group.applied }}</span></td>
+                    <td><span class="count-pill screening">{{ group.screening }}</span></td>
+                    <td><span class="count-pill interview">{{ group.interview }}</span></td>
+                    <td><span class="count-pill selected">{{ group.selected }}</span></td>
+                    <td><span class="count-pill rejected">{{ group.rejected }}</span></td>
+                    <td style="text-align: right;">
+                      <button type="button" class="btn-open" (click)="$event.stopPropagation(); openYearFile(group)">
+                        <i class="bi bi-folder2-open"></i> Open
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          } @else {
+            <!-- Level 2: Month Files Table inside Selected Year -->
+            <table class="items-table">
+              <thead>
+                <tr>
+                  <th style="width: 55px;">#</th>
+                  <th>Month File</th>
+                  <th style="width: 210px;">Date Range</th>
+                  <th style="width: 130px;">All Candidates</th>
+                  <th style="width: 90px;">Applied</th>
+                  <th style="width: 95px;">Screening</th>
+                  <th style="width: 95px;">Interview</th>
+                  <th style="width: 90px;">Selected</th>
+                  <th style="width: 90px;">Rejected</th>
+                  <th style="width: 110px; text-align: right;">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                @if (isLoading) {
+                  <tr><td colspan="10" class="empty-cell">Loading monthly files...</td></tr>
+                } @else if (activeMonths.length === 0) {
+                  <tr><td colspan="10" class="empty-cell">No monthly files found for {{ selectedYear }}.</td></tr>
+                }
+                @for (item of activeMonths; track item.monthKey; let idx = $index) {
+                  <tr class="item-row clickable-row" (click)="openMonthFile(item)">
+                    <td class="col-num">{{ idx + 1 }}</td>
+                    <td>
+                      <div class="file-name-cell">
+                        <i class="bi bi-file-earmark-spreadsheet-fill file-icon"></i>
+                        <span class="item-title">{{ item.fileName }}</span>
+                        @if (isCurrentMonth(item)) {
+                          <span class="current-badge">Current</span>
+                        }
+                      </div>
+                    </td>
+                    <td class="date-range-cell">{{ item.dateRange }}</td>
+                    <td><span class="count-badge total">{{ item.total }}</span></td>
+                    <td><span class="count-pill applied">{{ item.applied }}</span></td>
+                    <td><span class="count-pill screening">{{ item.screening }}</span></td>
+                    <td><span class="count-pill interview">{{ item.interview }}</span></td>
+                    <td><span class="count-pill selected">{{ item.selected }}</span></td>
+                    <td><span class="count-pill rejected">{{ item.rejected }}</span></td>
+                    <td style="text-align: right;">
+                      <button type="button" class="btn-open" (click)="$event.stopPropagation(); openMonthFile(item)">
+                        <i class="bi bi-box-arrow-up-right"></i> Open
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+
+        </div>
+      </section>
+    </main>
+
+  </div>
+
+  <app-toast-container></app-toast-container>
+</div>

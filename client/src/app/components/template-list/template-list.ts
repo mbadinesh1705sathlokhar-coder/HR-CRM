@@ -103,7 +103,24 @@ export class TemplateListComponent implements OnInit {
       templateName: '',
       subject: '',
       description: '',
-      content: 'Dear {{candidateName}},\n\nThank you for applying for the {{position}} role at RecruitPro.\n\nWe would like to invite you for an interview.\n\nBest regards,\nRecruitment Team',
+      content: `Dear {{candidateName}},
+
+Thank you for applying for the {{position}} role at Sathlokhar Synergies E&C Global Limited. We reviewed your profile and are pleased to invite you for an interview.
+
+Interview Details:
+• Position: {{position}}
+• Date: {{interviewDate}}
+• Time: {{interviewTime}}
+• Venue: FUNCTIONAL OFFICE, 5171, 9th St, near Anitha Hospital, Srinivasa Nagar, Ram Nagar, Madipakkam, Chennai, Tamil Nadu 600091
+
+Please be on Formal Dress and bring your updated resume.
+
+If you have any questions or require rescheduling, kindly reply to this email.
+
+Best regards,
+HR & Recruitment Team
+Dinesh Kumar - 7401415749
+Sathlokhar Synergies  E&C Global Limited`,
       imageUrl: ''
     });
     this.showFormModal = true;
