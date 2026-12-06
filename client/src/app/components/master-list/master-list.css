@@ -132,6 +132,27 @@
   font-size: 0.9rem;
 }
 
+.voice-add-bar {
+  flex-wrap: wrap;
+}
+
+.reply-input-wrap {
+  flex: 0.7 1 220px;
+}
+
+.reply-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius-full);
+  background: var(--status-selected-bg);
+  color: var(--status-selected-text);
+  border: 1px solid var(--status-selected-border);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
 /* Items Table */
 .items-table-wrap {
   border: 1px solid var(--border-light);

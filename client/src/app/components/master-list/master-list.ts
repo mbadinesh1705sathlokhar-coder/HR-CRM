@@ -3,8 +3,9 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { SidebarComponent } from '../sidebar/sidebar';
 import { ToastContainerComponent } from '../toast-container/toast-container';
-import { MasterListService } from '../../services/master-list.service';
+import { MasterListService, VoiceCommandPreset } from '../../services/master-list.service';
 import { ToastService } from '../../services/toast.service';
+import { TodoService } from '../../services/todo.service';
 
 @Component({
   selector: 'app-master-list',
@@ -16,9 +17,10 @@ import { ToastService } from '../../services/toast.service';
 export class MasterListComponent implements OnInit {
   readonly masterList = inject(MasterListService);
   private readonly toast = inject(ToastService);
+  private readonly todoService = inject(TodoService);
   private readonly cdr = inject(ChangeDetectorRef);
 
-  activeTab: 'positions' | 'skills' | 'statuses' | 'qualifications' | 'reportDescriptions' = 'positions';
+  activeTab: 'positions' | 'skills' | 'statuses' | 'qualifications' | 'reportDescriptions' | 'voiceCommands' = 'positions';
 
   // Position inputs & edit
   newPosition = '';
@@ -44,6 +46,13 @@ export class MasterListComponent implements OnInit {
   newReportDescription = '';
   editingReportDescription: string | null = null;
   editReportDescriptionValue = '';
+
+  // Voice Command (Command + Reply) inputs & edit
+  newVoiceCommand = '';
+  newVoiceReply = '';
+  editingVoiceCommand: string | null = null;
+  editVoiceCommandValue = '';
+  editVoiceReplyValue = '';
 
   ngOnInit(): void {}
 
@@ -287,5 +296,69 @@ export class MasterListComponent implements OnInit {
     this.masterList.deleteReportDescription(d);
     this.toast.info(`Description "${d}" removed.`);
     this.cdr.markForCheck();
+  }
+
+  // Voice Command actions (Command + Reply CRUD)
+  addVoiceCommand(): void {
+    const cleanCmd = this.newVoiceCommand.trim();
+    const cleanReply = this.newVoiceReply.trim();
+    if (!cleanCmd) {
+      this.toast.error('Please enter a Command (e.g. Captain, it\'s morning prayer).');
+      return;
+    }
+    if (!cleanReply) {
+      this.toast.error('Please enter a Reply phrase (e.g. I\'m coming).');
+      return;
+    }
+    if (this.masterList.addVoiceCommand(cleanCmd, cleanReply)) {
+      this.toast.success('Voice command & reply added!');
+      this.newVoiceCommand = '';
+      this.newVoiceReply = '';
+    } else {
+      this.toast.error('This voice command already exists.');
+    }
+    this.cdr.markForCheck();
+  }
+
+  startEditVoiceCommand(item: VoiceCommandPreset): void {
+    this.editingVoiceCommand = item.command;
+    this.editVoiceCommandValue = item.command;
+    this.editVoiceReplyValue = item.reply;
+  }
+
+  cancelEditVoiceCommand(): void {
+    this.editingVoiceCommand = null;
+    this.editVoiceCommandValue = '';
+    this.editVoiceReplyValue = '';
+  }
+
+  saveEditVoiceCommand(oldCmd: string): void {
+    const cleanCmd = this.editVoiceCommandValue.trim();
+    const cleanReply = this.editVoiceReplyValue.trim();
+    if (!cleanCmd) {
+      this.toast.error('Command cannot be empty.');
+      return;
+    }
+    if (!cleanReply) {
+      this.toast.error('Reply cannot be empty.');
+      return;
+    }
+    if (this.masterList.updateVoiceCommand(oldCmd, cleanCmd, cleanReply)) {
+      this.toast.success('Voice command & reply updated!');
+      this.editingVoiceCommand = null;
+      this.editVoiceCommandValue = '';
+      this.editVoiceReplyValue = '';
+    }
+    this.cdr.markForCheck();
+  }
+
+  deleteVoiceCommand(item: VoiceCommandPreset): void {
+    this.masterList.deleteVoiceCommand(item.command);
+    this.toast.info('Voice command removed.');
+    this.cdr.markForCheck();
+  }
+
+  previewVoiceCommand(item: VoiceCommandPreset): void {
+    this.todoService.speakOnce(item.command);
   }
 }

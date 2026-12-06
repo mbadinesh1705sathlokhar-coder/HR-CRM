@@ -1,7 +1,7 @@
 import { Component, HostListener, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
-import { TodoService } from '../../services/todo.service';
+import { RingingAlarm, TodoService } from '../../services/todo.service';
 import { ToastService } from '../../services/toast.service';
 import { TodoItem } from '../../models/todo.model';
 
@@ -39,7 +39,7 @@ export class NotificationBellComponent {
   }
 
   markDone(todo: TodoItem): void {
-    if (!todo.id) return;
+    if (!todo.id || todo.id < 0) return;
     this.todoService.markDone(todo).subscribe({
       next: () => this.toast.success('Marked as Done!'),
       error: () => this.toast.error('Failed to update task.')
@@ -47,15 +47,19 @@ export class NotificationBellComponent {
   }
 
   snooze(todo: TodoItem, minutes = 5): void {
-    if (!todo.id) return;
+    if (!todo.id || todo.id < 0) return;
     this.todoService.snoozeTodo(todo, minutes).subscribe({
       next: () => this.toast.info(`Snoozed for ${minutes} minutes.`),
       error: () => this.toast.error('Failed to snooze reminder.')
     });
   }
 
-  dismissAlarm(todo: TodoItem): void {
-    if (!todo.id) return;
-    this.todoService.dismissAlarm(todo.id);
+  dismissAlarm(alarm: RingingAlarm): void {
+    if (!alarm.todo.id) return;
+    this.todoService.dismissAlarm(alarm.todo.id);
+  }
+
+  stopSound(): void {
+    this.todoService.stopAlarmSound();
   }
 }

@@ -244,34 +244,6 @@
           </div>
         </div>
 
-        <!-- Status Dropdown -->
-        <div class="filter-item">
-          <label class="filter-label">Status:</label>
-          <select 
-            class="form-select select-compact" 
-            [(ngModel)]="selectedStatus" 
-            (change)="filterByStatus(selectedStatus)">
-            <option value="ALL">All Statuses</option>
-            @for (st of allStatuses; track st) {
-              <option [value]="st">{{ st }}</option>
-            }
-          </select>
-        </div>
-
-        <!-- Sort Dropdown -->
-        <div class="filter-item">
-          <label class="filter-label">Sort By:</label>
-          <select 
-            class="form-select select-compact" 
-            [(ngModel)]="selectedSort" 
-            (change)="onSortChange()">
-            <option value="newest">Newest First</option>
-            <option value="oldest">Oldest First</option>
-            <option value="experience_high">Exp: High to Low</option>
-            <option value="experience_low">Exp: Low to High</option>
-          </select>
-        </div>
-
         <!-- Page Limit -->
         <div class="filter-item">
           <label class="filter-label">Show:</label>
@@ -706,7 +678,8 @@
     <app-send-email-modal
       [candidate]="emailCandidate"
       [scheduledInterview]="latestScheduledInterview"
-      (close)="showEmailModal = false">
+      (close)="showEmailModal = false"
+      (sent)="loadInterviews(); loadCandidates()">
     </app-send-email-modal>
   }
 

@@ -78,6 +78,13 @@
   margin-top: 0.15rem;
 }
 
+.schedule-sync-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.85rem;
+  margin-bottom: 0.25rem;
+}
+
 .template-picker-box {
   background-color: var(--bg-card);
   padding: 0.85rem;

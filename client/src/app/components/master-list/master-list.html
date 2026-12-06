@@ -49,6 +49,13 @@
           (click)="activeTab = 'reportDescriptions'">
           <i class="bi bi-bar-chart-line-fill"></i> Report Descriptions ({{ masterList.reportDescriptions().length }})
         </button>
+        <button 
+          type="button" 
+          class="tab-btn" 
+          [class.active]="activeTab === 'voiceCommands'" 
+          (click)="activeTab = 'voiceCommands'">
+          <i class="bi bi-megaphone-fill"></i> Voice Commands ({{ masterList.voiceCommands().length }})
+        </button>
       </div>
     </header>
 
@@ -454,6 +461,119 @@
                         }
                       </div>
                     </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+
+      <!-- ==========================================
+           TAB 6: Voice Alarm Commands (Command & Reply)
+           ========================================== -->
+      @if (activeTab === 'voiceCommands') {
+        <section class="master-card">
+          <div class="card-header-bar">
+            <div>
+              <h2 class="section-title">To-Do Voice Commands &amp; Stop Replies</h2>
+              <p class="section-desc">
+                Configure each spoken <strong>Command</strong> (e.g. <em>"Captain, it's morning prayer"</em>) and the spoken <strong>Reply</strong> (e.g. <em>"I'm coming"</em>) that automatically stops the alarm when you say it aloud.
+              </p>
+            </div>
+          </div>
+
+          <div class="add-bar voice-add-bar">
+            <div class="input-wrap">
+              <i class="bi bi-megaphone input-icon"></i>
+              <input
+                type="text"
+                class="form-control"
+                placeholder="Command (e.g. Captain, it's morning prayer)"
+                [(ngModel)]="newVoiceCommand"
+                (keyup.enter)="addVoiceCommand()"
+              />
+            </div>
+            <div class="input-wrap reply-input-wrap">
+              <i class="bi bi-mic-fill input-icon"></i>
+              <input
+                type="text"
+                class="form-control"
+                placeholder="Reply to stop (e.g. I'm coming)"
+                [(ngModel)]="newVoiceReply"
+                (keyup.enter)="addVoiceCommand()"
+              />
+            </div>
+            <button type="button" class="btn btn-primary" (click)="addVoiceCommand()">
+              <i class="bi bi-plus-lg"></i> Add Command
+            </button>
+          </div>
+
+          <div class="items-table-wrap">
+            <table class="items-table">
+              <thead>
+                <tr>
+                  <th style="width: 55px;">#</th>
+                  <th>Command (Spoken by Alarm)</th>
+                  <th style="width: 240px;">Reply (Say to Stop)</th>
+                  <th style="width: 240px; text-align: right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of masterList.voiceCommands(); track item.command; let idx = $index) {
+                  <tr class="item-row">
+                    <td class="col-num">{{ idx + 1 }}</td>
+                    @if (editingVoiceCommand === item.command) {
+                      <td>
+                        <input
+                          type="text"
+                          class="form-control input-sm"
+                          placeholder="Command"
+                          [(ngModel)]="editVoiceCommandValue"
+                          (keyup.enter)="saveEditVoiceCommand(item.command)"
+                          autofocus
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="text"
+                          class="form-control input-sm"
+                          placeholder="Reply"
+                          [(ngModel)]="editVoiceReplyValue"
+                          (keyup.enter)="saveEditVoiceCommand(item.command)"
+                        />
+                      </td>
+                      <td style="text-align: right;">
+                        <div class="row-actions">
+                          <button type="button" class="btn btn-sm btn-primary" (click)="saveEditVoiceCommand(item.command)">Save</button>
+                          <button type="button" class="btn btn-sm btn-tomato" (click)="cancelEditVoiceCommand()">Cancel</button>
+                        </div>
+                      </td>
+                    } @else {
+                      <td>
+                        <div class="item-name-cell">
+                          <span class="item-title">"{{ item.command }}"</span>
+                        </div>
+                      </td>
+                      <td>
+                        <span class="reply-chip">
+                          <i class="bi bi-mic-fill"></i> "{{ item.reply }}"
+                        </span>
+                      </td>
+                      <td style="text-align: right;">
+                        <div class="row-actions">
+                          <button type="button" class="btn-action edit" (click)="previewVoiceCommand(item)" title="Listen to voice command">
+                            <i class="bi bi-volume-up-fill"></i> Play
+                          </button>
+                          <button type="button" class="btn-action edit" (click)="startEditVoiceCommand(item)">
+                            <i class="bi bi-pencil-fill"></i> Edit
+                          </button>
+                          <button type="button" class="btn-action btn-tomato" (click)="deleteVoiceCommand(item)">
+                            <i class="bi bi-trash3-fill"></i> Delete
+                          </button>
+                        </div>
+                      </td>
+                    }
                   </tr>
                 }
               </tbody>

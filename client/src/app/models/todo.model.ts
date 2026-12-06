@@ -1,13 +1,17 @@
-export type TodoStatus = 'New' | 'Pending' | 'Notify' | 'Done' | 'Rejected';
+export type TodoStatus = 'New' | 'Pending' | 'Notify' | 'Done';
+export type AlarmMode = 'once' | 'loop';
 
-export const TODO_STATUSES: TodoStatus[] = ['New', 'Pending', 'Notify', 'Done', 'Rejected'];
+export const TODO_STATUSES: TodoStatus[] = ['New', 'Pending', 'Notify', 'Done'];
 
 export interface TodoItem {
   id?: number;
   description: string;
   status: TodoStatus;
-  notifyDate?: string | null; // YYYY-MM-DD
+  alarmMode?: AlarmMode;
+  notifyDate?: string | null; // YYYY-MM-DD (used when alarmMode === 'once')
   notifyTime?: string | null; // HH:mm
+  voiceCommand?: string | null;
+  voiceReply?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }

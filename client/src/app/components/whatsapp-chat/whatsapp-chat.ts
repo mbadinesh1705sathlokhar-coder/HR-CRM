@@ -5,11 +5,12 @@ import { ActivatedRoute } from '@angular/router';
 import { WhatsAppContact, WhatsAppMessage, WhatsAppService } from '../../services/whatsapp.service';
 import { ToastService } from '../../services/toast.service';
 import { ThemeService } from '../../services/theme.service';
+import { ToastContainerComponent } from '../toast-container/toast-container';
 
 @Component({
   selector: 'app-whatsapp-chat',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ToastContainerComponent],
   templateUrl: './whatsapp-chat.html',
   styleUrls: ['./whatsapp-chat.css']
 })
@@ -29,6 +30,7 @@ export class WhatsAppChatComponent implements OnInit, OnDestroy {
   draft = '';
   loadingContacts = true;
   sending = false;
+  deleting = false;
 
   private timer: ReturnType<typeof setInterval> | null = null;
   private preselectPhone: string | null = null;
@@ -114,6 +116,28 @@ export class WhatsAppChatComponent implements OnInit, OnDestroy {
       error: err => {
         this.sending = false;
         this.toast.error(err?.error?.message || 'Failed to send message');
+      }
+    });
+  }
+
+  deleteSelectedChat(): void {
+    const c = this.selected();
+    if (!c || this.deleting) return;
+    if (!confirm(`Delete all chat messages with ${c.name}?`)) return;
+    this.deleting = true;
+    this.api.deleteChat(c.phone).subscribe({
+      next: () => {
+        this.deleting = false;
+        this.messages.set([]);
+        if (!c.candidateId) {
+          this.selected.set(null);
+        }
+        this.toast.success(`Deleted chat with ${c.name}`);
+        this.loadContacts(false);
+      },
+      error: err => {
+        this.deleting = false;
+        this.toast.error(err?.error?.message || 'Failed to delete chat');
       }
     });
   }

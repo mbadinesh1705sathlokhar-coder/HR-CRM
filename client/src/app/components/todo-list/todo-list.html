@@ -12,9 +12,6 @@
             <i class="bi bi-alarm-fill"></i> {{ todoService.bellCount() }} Notify
           </span>
         </div>
-        <p class="page-subtitle">
-          Manage tasks and schedule alarm notifications — items set to <strong>Notify</strong> ring in the top-right bell.
-        </p>
       </div>
     </header>
 
@@ -64,33 +61,85 @@
               class="form-select"
               [(ngModel)]="newStatus"
               (ngModelChange)="onNewStatusChange()">
-              @for (st of statuses; track st) {
+              @for (st of createStatuses; track st) {
                 <option [value]="st">{{ st }}</option>
               }
             </select>
           </div>
 
-          <div class="form-field date-field">
-            <label for="todoDate">
-              <i class="bi bi-calendar3"></i> Notify Date
+          <div class="form-field alarm-mode-field">
+            <label for="todoAlarmMode">
+              <i class="bi bi-arrow-repeat"></i> Alarm
             </label>
-            <input
-              id="todoDate"
-              type="date"
-              class="form-control"
-              [(ngModel)]="newNotifyDate"
-            />
+            <select
+              id="todoAlarmMode"
+              class="form-select"
+              [(ngModel)]="newAlarmMode"
+              (ngModelChange)="onNewAlarmModeChange()">
+              <option value="loop">Loop (Daily)</option>
+              <option value="once">Once</option>
+            </select>
           </div>
+
+          @if (newAlarmMode === 'once') {
+            <div class="form-field date-field">
+              <label for="todoDate">
+                <i class="bi bi-calendar3"></i> Date
+              </label>
+              <input
+                id="todoDate"
+                type="date"
+                class="form-control"
+                [(ngModel)]="newNotifyDate"
+              />
+            </div>
+          }
 
           <div class="form-field time-field">
             <label for="todoTime">
-              <i class="bi bi-alarm"></i> Notify Time
+              <i class="bi bi-alarm"></i> Time
             </label>
             <input
               id="todoTime"
               type="time"
               class="form-control"
               [(ngModel)]="newNotifyTime"
+            />
+          </div>
+
+          <div class="form-field voice-field">
+            <label for="todoVoice">
+              <i class="bi bi-megaphone"></i> Voice Command
+              <a routerLink="/add-list" class="manage-cmd-link" title="Manage Command & Reply pairs in Add List">(Add List)</a>
+            </label>
+            <input
+              id="todoVoice"
+              type="text"
+              class="form-control"
+              list="voiceCommandsDatalist"
+              placeholder="Pick from Add List or type e.g. Captain, it's morning prayer"
+              [(ngModel)]="newVoiceCommand"
+              (ngModelChange)="onNewVoiceCommandChange($event)"
+              (keyup.enter)="addTodo()"
+            />
+            <datalist id="voiceCommandsDatalist">
+              @for (item of masterList.voiceCommands(); track item.command) {
+                <option [value]="item.command">{{ item.command }} (Reply: {{ item.reply }})</option>
+              }
+            </datalist>
+          </div>
+
+          <div class="form-field reply-field">
+            <label for="todoReply">
+              <i class="bi bi-mic-fill"></i> Reply
+            </label>
+            <input
+              id="todoReply"
+              type="text"
+              class="form-control"
+              placeholder="e.g. I'm coming"
+              [(ngModel)]="newVoiceReply"
+              (keyup.enter)="addTodo()"
             />
           </div>
 
@@ -131,12 +180,31 @@
 
                   @if (editingId === t.id) {
                     <td>
-                      <input
-                        type="text"
-                        class="form-control input-sm"
-                        [(ngModel)]="editDescription"
-                        (keyup.enter)="saveEdit(t)"
-                      />
+                      <div class="edit-desc-stack">
+                        <input
+                          type="text"
+                          class="form-control input-sm"
+                          [(ngModel)]="editDescription"
+                          placeholder="Task description"
+                          (keyup.enter)="saveEdit(t)"
+                        />
+                        <input
+                          type="text"
+                          class="form-control input-sm"
+                          list="voiceCommandsDatalist"
+                          [(ngModel)]="editVoiceCommand"
+                          (ngModelChange)="onEditVoiceCommandChange($event)"
+                          placeholder="Voice command (e.g. Captain, it's morning prayer)"
+                          (keyup.enter)="saveEdit(t)"
+                        />
+                        <input
+                          type="text"
+                          class="form-control input-sm"
+                          [(ngModel)]="editVoiceReply"
+                          placeholder="Reply to stop (e.g. I'm coming)"
+                          (keyup.enter)="saveEdit(t)"
+                        />
+                      </div>
                     </td>
                     <td>
                       <select class="form-select input-sm" [(ngModel)]="editStatus">
@@ -147,7 +215,16 @@
                     </td>
                     <td>
                       <div class="edit-datetime">
-                        <input type="date" class="form-control input-sm" [(ngModel)]="editNotifyDate" />
+                        <select
+                          class="form-select input-sm"
+                          [(ngModel)]="editAlarmMode"
+                          (ngModelChange)="onEditAlarmModeChange()">
+                          <option value="loop">Loop</option>
+                          <option value="once">Once</option>
+                        </select>
+                        @if (editAlarmMode === 'once') {
+                          <input type="date" class="form-control input-sm" [(ngModel)]="editNotifyDate" />
+                        }
                         <input type="time" class="form-control input-sm" [(ngModel)]="editNotifyTime" />
                       </div>
                     </td>
@@ -166,6 +243,27 @@
                       <div class="todo-desc-text" [class.done-text]="t.status === 'Done'">
                         {{ t.description }}
                       </div>
+                      @if (t.voiceCommand || t.voiceReply) {
+                        <div class="todo-voice-row">
+                          @if (t.voiceCommand) {
+                            <div class="todo-voice-pill">
+                              <i class="bi bi-megaphone-fill"></i>
+                              <span>"{{ t.voiceCommand }}"</span>
+                              <button
+                                type="button"
+                                class="voice-play-mini"
+                                (click)="previewTodoVoice(t)"
+                                title="Play voice command">
+                                <i class="bi bi-volume-up-fill"></i>
+                              </button>
+                            </div>
+                          }
+                          <div class="todo-reply-pill">
+                            <i class="bi bi-mic-fill"></i>
+                            <span>Reply: "{{ todoService.getExpectedReply(t) }}"</span>
+                          </div>
+                        </div>
+                      }
                     </td>
                     <td>
                       <select
@@ -179,12 +277,37 @@
                       </select>
                     </td>
                     <td>
-                      @if (t.notifyDate || t.notifyTime) {
+                      @if (t.alarmMode === 'loop' && t.notifyTime) {
                         <div class="alarm-cell">
+                          <span class="mode-chip mode-loop">
+                            <i class="bi bi-arrow-repeat"></i> Loop
+                          </span>
+                          <span>{{ todoService.formatSchedule(t) }}</span>
+                          @if (t.status === 'Notify' && todoService.isTodoDue(t, todoService.nowTick())) {
+                            <span class="due-chip">Due</span>
+                          } @else if (t.status === 'Notify' && todoService.isTodoSoon(t, todoService.nowTick())) {
+                            <span class="soon-chip">In {{ todoService.getMinutesUntil(t, todoService.nowTick()) }}m</span>
+                          }
+                          @if (todoService.getPendingSnoozeForTodo(t.id); as snooze) {
+                            <span class="snooze-chip" title="Jarvis voice reminder armed">
+                              <i class="bi bi-hourglass-split"></i> Reminding at {{ todoService.formatSnoozeTriggerTime(snooze.triggerAtMs) }}
+                            </span>
+                          }
+                        </div>
+                      } @else if (t.notifyDate || t.notifyTime) {
+                        <div class="alarm-cell">
+                          <span class="mode-chip mode-once">Once</span>
                           <i class="bi bi-alarm" [class.alarm-active-icon]="t.status === 'Notify'"></i>
                           <span>{{ todoService.formatSchedule(t) }}</span>
                           @if (t.status === 'Notify' && todoService.isTodoDue(t, todoService.nowTick())) {
                             <span class="due-chip">Due</span>
+                          } @else if (t.status === 'Notify' && todoService.isTodoSoon(t, todoService.nowTick())) {
+                            <span class="soon-chip">In {{ todoService.getMinutesUntil(t, todoService.nowTick()) }}m</span>
+                          }
+                          @if (todoService.getPendingSnoozeForTodo(t.id); as snooze) {
+                            <span class="snooze-chip" title="Jarvis voice reminder armed">
+                              <i class="bi bi-hourglass-split"></i> Reminding at {{ todoService.formatSnoozeTriggerTime(snooze.triggerAtMs) }}
+                            </span>
                           }
                         </div>
                       } @else if (t.status === 'Notify') {

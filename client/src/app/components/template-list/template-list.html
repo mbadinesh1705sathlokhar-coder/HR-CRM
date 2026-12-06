@@ -106,10 +106,7 @@
                   <div class="snippet-text">{{ template.content }}</div>
                 </div>
 
-                <div class="card-footer-actions">
-                  <button type="button" class="btn btn-sm btn-outline-primary" (click)="openEditModal(template); $event.stopPropagation()">
-                    <i class="bi bi-pencil-square"></i> Edit Template
-                  </button>
+                <div class="card-footer-actions" style="justify-content: flex-end;">
                   <button type="button" class="btn-icon danger" (click)="confirmDelete(template); $event.stopPropagation()" title="Delete Template">
                     <i class="bi bi-trash3-fill"></i>
                   </button>

@@ -15,7 +15,7 @@ export const routes: Routes = [
   { path: 'interested-candidates', component: InterestedCandidatesComponent, title: 'Sathlokhar | Interested Candidates' },
   { path: 'data-history', component: DataHistoryComponent, title: 'Sathlokhar | Data History' },
   { path: 'templates', component: TemplateListComponent, title: 'Sathlokhar | Email Templates' },
-  { path: 'interviews', component: InterviewListComponent, title: 'Sathlokhar | Interview Schedules' },
+  { path: 'interviews', component: InterviewListComponent, title: 'Sathlokhar | Meets' },
   { path: 'add-list', component: MasterListComponent, title: 'Sathlokhar | Add List & Master Options' },
   { path: 'whatsapp', component: WhatsAppChatComponent, title: 'Sathlokhar | WhatsApp' },
   { path: 'report', component: ReportListComponent, title: 'Sathlokhar | Report' },

@@ -96,16 +96,6 @@
           </div>
 
           <div class="control-group">
-            <label for="interestedSort">Sort By:</label>
-            <select id="interestedSort" class="form-select control-select" [(ngModel)]="sortBy" (ngModelChange)="onSortChange()">
-              <option value="newest">Newest First</option>
-              <option value="oldest">Oldest First</option>
-              <option value="experience_high">Experience (High to Low)</option>
-              <option value="experience_low">Experience (Low to High)</option>
-            </select>
-          </div>
-
-          <div class="control-group">
             <label for="interestedLimit">Show:</label>
             <select id="interestedLimit" class="form-select control-select small" [(ngModel)]="limit" (ngModelChange)="onLimitChange()">
               <option [ngValue]="10">10</option>
@@ -158,13 +148,13 @@
               </thead>
               <tbody>
                 @for (c of candidates; track c.id) {
-                  <tr>
+                  <tr class="clickable-row" (click)="openEditModal(c)" title="Click to view / edit candidate">
                     <!-- Candidate Name -->
                     <td>
-                      <button type="button" class="candidate-name-btn" (click)="openDetailModal(c)">
+                      <div class="candidate-name-btn">
                         <span class="avatar-circle">{{ getInitials(c.fullName) }}</span>
                         <span class="candidate-name">{{ c.fullName }}</span>
-                      </button>
+                      </div>
                     </td>
 
                     <!-- Target Role -->
@@ -181,22 +171,25 @@
                     <td class="qual-cell">{{ c.qualification || '—' }}</td>
 
                     <!-- Contact -->
-                    <td>
+                    <td (click)="$event.stopPropagation()">
                       <div class="contact-stack">
                         <button type="button" class="contact-link" (click)="openEmailModal(c)" title="Send Email">
                           <i class="bi bi-envelope"></i> {{ c.email }}
                         </button>
                         <div class="phone-row">
-                          <i class="bi bi-telephone"></i>
-                          <span>{{ c.phone }}</span>
                           @if (c.phone) {
                             <a
                               [routerLink]="['/whatsapp']"
                               [queryParams]="{ phone: c.phone }"
-                              class="wa-mini-link"
+                              class="phone-wa-link"
                               title="Open in WhatsApp">
-                              <i class="bi bi-whatsapp"></i>
+                              <i class="bi bi-telephone"></i>
+                              <span>{{ c.phone }}</span>
+                              <i class="bi bi-whatsapp wa-mini-link"></i>
                             </a>
+                          } @else {
+                            <i class="bi bi-telephone"></i>
+                            <span>—</span>
                           }
                         </div>
                       </div>
@@ -218,7 +211,7 @@
                     </td>
 
                     <!-- Pipeline Status -->
-                    <td>
+                    <td (click)="$event.stopPropagation()">
                       <select
                         class="status-select"
                         [ngClass]="c.status === 'Screening' ? 'badge-screening' : 'badge-interview'"
@@ -231,9 +224,9 @@
                     </td>
 
                     <!-- Interview Schedule -->
-                    <td>
+                    <td (click)="$event.stopPropagation()">
                       @if (getCandidateInterview(c.id); as inv) {
-                        <div class="sched-pill">
+                        <div class="sched-pill" routerLink="/interviews" title="View on Meets calendar" style="cursor: pointer;">
                           <span class="sched-date">{{ inv.interviewDate }}</span>
                           <span class="sched-time">{{ inv.interviewTime }}</span>
                         </div>
@@ -254,21 +247,9 @@
                       }
                     </td>
 
-                    <!-- Actions -->
-                    <td class="col-actions">
+                    <!-- Actions: Only Delete button (Click row to View/Edit) -->
+                    <td class="col-actions" (click)="$event.stopPropagation()">
                       <div class="action-btns">
-                        <button type="button" class="btn-icon" (click)="openDetailModal(c)" title="View Details">
-                          <i class="bi bi-eye"></i>
-                        </button>
-                        <button type="button" class="btn-icon" (click)="openScheduleModal(c)" title="Schedule Interview">
-                          <i class="bi bi-calendar-event"></i>
-                        </button>
-                        <button type="button" class="btn-icon" (click)="openEmailModal(c)" title="Send Email">
-                          <i class="bi bi-envelope"></i>
-                        </button>
-                        <button type="button" class="btn-icon" (click)="openEditModal(c)" title="Edit Candidate">
-                          <i class="bi bi-pencil"></i>
-                        </button>
                         <button type="button" class="btn-icon danger" (click)="confirmDelete(c)" title="Delete Candidate">
                           <i class="bi bi-trash3"></i>
                         </button>
@@ -338,7 +319,8 @@
   <app-send-email-modal
     [candidate]="selectedCandidateForEmail"
     [scheduledInterview]="getCandidateInterview(selectedCandidateForEmail.id) || null"
-    (close)="showEmailModal = false; selectedCandidateForEmail = null">
+    (close)="showEmailModal = false; selectedCandidateForEmail = null"
+    (sent)="loadInterviews(); loadCandidates()">
   </app-send-email-modal>
 }
 

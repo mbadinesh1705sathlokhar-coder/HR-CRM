@@ -6,10 +6,10 @@
   <!-- Right Content View -->
   <div class="shell-content calendar-content">
     
-    <!-- Microsoft Teams / Outlook Style Calendar Toolbar (As shown in screenshot) -->
+    <!-- Microsoft Teams / Outlook Style Calendar Toolbar -->
     <header class="calendar-top-bar">
       
-      <!-- Left Controls: Today, Arrows, Month/Year -->
+      <!-- Left Controls: Today, Arrows, Month/Year + Meets Tabs (Interview / To-Do) -->
       <div class="cal-nav-group">
         <button type="button" class="btn-today" (click)="goToToday()">
           Today
@@ -28,10 +28,43 @@
           <span>{{ monthYearTitle }}</span>
           <i class="bi bi-chevron-down month-chevron"></i>
         </div>
+
+        <!-- Meets Mode Tabs: Interview (default) | To-Do -->
+        <div class="meets-tab-switcher" role="tablist">
+          <button
+            type="button"
+            class="meets-tab-btn"
+            [class.active]="activeTab === 'interview'"
+            (click)="setActiveTab('interview')">
+            <i class="bi bi-camera-video-fill"></i>
+            <span>Interview</span>
+          </button>
+          <button
+            type="button"
+            class="meets-tab-btn"
+            [class.active]="activeTab === 'todo'"
+            (click)="setActiveTab('todo')">
+            <i class="bi bi-check2-square"></i>
+            <span>To-Do</span>
+            @if (todoService.todos().length > 0) {
+              <span class="meets-tab-count">{{ todoService.todos().length }}</span>
+            }
+          </button>
+        </div>
       </div>
 
-      <!-- Right Controls: View Switcher (Work week / Week / Day / Month) -->
+      <!-- Right Controls: Schedule Interview / Add To-Do + View Switcher -->
       <div class="cal-view-selector">
+        @if (activeTab === 'interview') {
+          <button type="button" class="btn btn-primary btn-sm btn-add-todo-cal" (click)="goToInterestedCandidates()">
+            <i class="bi bi-calendar-plus"></i> Schedule Interview
+          </button>
+        } @else {
+          <button type="button" class="btn btn-primary btn-sm btn-add-todo-cal" (click)="goToTodoList()">
+            <i class="bi bi-plus-lg"></i> Add To-Do
+          </button>
+        }
+
         <div class="view-dropdown-wrap">
           <i class="bi bi-calendar3 view-icon"></i>
           <select 
@@ -81,9 +114,9 @@
         <div class="calendar-scroll-body">
           <div class="calendar-grid-container">
             
-            <!-- Left Time Column (8 AM to 7 PM) -->
+            <!-- Left Time Column -->
             <div class="time-axis-column">
-              @for (hour of timeSlots; track hour) {
+              @for (hour of activeTimeSlots; track hour) {
                 <div class="time-axis-cell">
                   <span class="time-label">{{ formatHourDisplay(hour) }}</span>
                 </div>
@@ -95,42 +128,80 @@
               @for (day of visibleDays; track day.dateString) {
                 <div class="calendar-day-column" [class.is-today-col]="day.isToday">
                   
-                  @for (hour of timeSlots; track hour) {
+                  @for (hour of activeTimeSlots; track hour) {
                     <div 
                       class="calendar-hour-slot" 
                       (click)="onSlotClick(day, hour)"
-                      title="Click to schedule an interview at {{ formatHourDisplay(hour) }}">
+                      [title]="activeTab === 'todo' ? 'Click to add a To-Do at ' + formatHourDisplay(hour) : 'Click to open Interested Candidates & schedule interview'">
                       
-                      <!-- Events scheduled at this date & hour -->
-                      @for (inv of getInterviewsForSlot(day.dateString, hour); track inv.id) {
-                        <div 
-                          class="calendar-event-card" 
-                          [ngClass]="{
-                            'event-teams': inv.platform === 'Microsoft Teams',
-                            'event-meet': inv.platform === 'Google Meet',
-                            'event-zoom': inv.platform === 'Zoom',
-                            'event-completed': inv.status === 'Completed',
-                            'event-cancelled': inv.status === 'Cancelled'
-                          }"
-                          (click)="openEventDetails(inv, $event)"
-                          [title]="inv.candidateName + ' (' + inv.position + ')'">
-                          
-                          <div class="event-time-bar">
-                            <span class="event-icon">
-                              <i class="bi bi-clock-fill"></i>
-                            </span>
-                            <span class="event-time">{{ inv.interviewTime }}</span>
-                          </div>
-
-                          <div class="event-title">{{ inv.candidateName }}</div>
-                          <div class="event-sub">{{ inv.position }}</div>
-
-                          @if (inv.status !== 'Scheduled') {
-                            <div class="event-status-pill" [class.pill-completed]="inv.status === 'Completed'" [class.pill-cancelled]="inv.status === 'Cancelled'">
-                              {{ inv.status }}
+                      @if (activeTab === 'interview') {
+                        <!-- Interviews scheduled at this date & hour -->
+                        @for (inv of getInterviewsForSlot(day.dateString, hour); track inv.id) {
+                          <div 
+                            class="calendar-event-card" 
+                            [ngClass]="{
+                              'event-teams': inv.platform === 'Microsoft Teams',
+                              'event-meet': inv.platform === 'Google Meet',
+                              'event-zoom': inv.platform === 'Zoom',
+                              'event-completed': inv.status === 'Completed',
+                              'event-cancelled': inv.status === 'Cancelled'
+                            }"
+                            (click)="openEventDetails(inv, $event)"
+                            [title]="inv.candidateName + ' (' + inv.position + ')'">
+                            
+                            <div class="event-time-bar">
+                              <span class="event-icon">
+                                <i class="bi bi-clock-fill"></i>
+                              </span>
+                              <span class="event-time">{{ inv.interviewTime }}</span>
                             </div>
-                          }
-                        </div>
+
+                            <div class="event-title">{{ inv.candidateName }}</div>
+                            <div class="event-sub">{{ inv.position }}</div>
+
+                            @if (inv.status !== 'Scheduled') {
+                              <div class="event-status-pill" [class.pill-completed]="inv.status === 'Completed'" [class.pill-cancelled]="inv.status === 'Cancelled'">
+                                {{ inv.status }}
+                              </div>
+                            }
+                          </div>
+                        }
+                      } @else {
+                        <!-- To-Do items scheduled at this date & hour (read-only display; click opens To-Do List) -->
+                        @for (todo of getTodosForSlot(day.dateString, hour); track todo.id) {
+                          <div
+                            class="calendar-event-card event-todo"
+                            [ngClass]="{
+                              'event-todo-notify': todo.status === 'Notify',
+                              'event-todo-done': todo.status === 'Done',
+                              'event-todo-pending': todo.status === 'Pending'
+                            }"
+                            (click)="goToTodoList(undefined, undefined, $event)"
+                            [title]="todo.description + ' — Click to open To-Do List'">
+
+                            <div class="event-time-bar">
+                              <span class="event-icon">
+                                <i class="bi" [ngClass]="todo.alarmMode === 'loop' ? 'bi-arrow-repeat' : 'bi-alarm-fill'"></i>
+                              </span>
+                              <span class="event-time">
+                                {{ formatTodoTime(todo.notifyTime) }}
+                                @if (todo.alarmMode === 'loop') {
+                                  <span>• Daily</span>
+                                }
+                              </span>
+                            </div>
+
+                            <div class="event-title">{{ todo.description }}</div>
+                            @if (todo.voiceCommand) {
+                              <div class="event-sub">
+                                <i class="bi bi-megaphone-fill"></i> {{ todo.voiceCommand }}
+                              </div>
+                            }
+                            <div class="event-status-pill" [class.pill-completed]="todo.status === 'Done'">
+                              {{ todo.status }}
+                            </div>
+                          </div>
+                        }
                       }
 
                     </div>
@@ -154,18 +225,30 @@
               </div>
               
               <div class="month-events-wrap">
-                @for (inv of getInterviewsForDay(day.dateString); track inv.id) {
-                  <div 
-                    class="month-event-chip"
-                    [ngClass]="{
-                      'event-teams': inv.platform === 'Microsoft Teams',
-                      'event-meet': inv.platform === 'Google Meet',
-                      'event-zoom': inv.platform === 'Zoom'
-                    }"
-                    (click)="openEventDetails(inv, $event)">
-                    <span class="chip-time">{{ inv.interviewTime }}</span>
-                    <span class="chip-name">{{ inv.candidateName }}</span>
-                  </div>
+                @if (activeTab === 'interview') {
+                  @for (inv of getInterviewsForDay(day.dateString); track inv.id) {
+                    <div 
+                      class="month-event-chip"
+                      [ngClass]="{
+                        'event-teams': inv.platform === 'Microsoft Teams',
+                        'event-meet': inv.platform === 'Google Meet',
+                        'event-zoom': inv.platform === 'Zoom'
+                      }"
+                      (click)="openEventDetails(inv, $event)">
+                      <span class="chip-time">{{ inv.interviewTime }}</span>
+                      <span class="chip-name">{{ inv.candidateName }}</span>
+                    </div>
+                  }
+                } @else {
+                  @for (todo of getTodosForDay(day.dateString); track todo.id) {
+                    <div
+                      class="month-event-chip event-todo-chip"
+                      [class.event-todo-done]="todo.status === 'Done'"
+                      (click)="goToTodoList(undefined, undefined, $event)">
+                      <span class="chip-time">{{ formatTodoTime(todo.notifyTime) }}</span>
+                      <span class="chip-name">{{ todo.description }}</span>
+                    </div>
+                  }
                 }
               </div>
             </div>

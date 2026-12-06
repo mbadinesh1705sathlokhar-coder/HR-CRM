@@ -675,7 +675,7 @@ export class CandidateListComponent implements OnInit {
           <html>
           <head>
             <meta charset="utf-8">
-            <title>Sathlokhar - Candidates Pipeline Report</title>
+            <title>Sathlokhar Synergies E&amp;C Global Limited - Candidates Pipeline Report</title>
             <style>
               body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; padding: 30px; color: #1e293b; background: #ffffff; }
               .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #4f46e5; padding-bottom: 15px; margin-bottom: 20px; }
@@ -712,7 +712,7 @@ export class CandidateListComponent implements OnInit {
             <div class="header">
               <div class="brand">
                 <div>
-                  <div class="brand-title">Sathlokhar HR CRM</div>
+                  <div class="brand-title">Sathlokhar Synergies E&amp;C Global Limited</div>
                   <div class="brand-sub">Comprehensive Candidate Pipeline & Recruitment Report</div>
                 </div>
               </div>

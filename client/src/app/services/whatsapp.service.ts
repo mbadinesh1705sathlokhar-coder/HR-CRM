@@ -44,4 +44,10 @@ export class WhatsAppService {
       `${this.baseUrl}/send`, { phone, message }
     ).pipe(timeout(20000));
   }
+
+  deleteChat(phone: string): Observable<{ success: boolean; deleted: number; message: string }> {
+    return this.http.delete<{ success: boolean; deleted: number; message: string }>(
+      `${this.baseUrl}/messages/${encodeURIComponent(phone)}`
+    ).pipe(timeout(10000));
+  }
 }

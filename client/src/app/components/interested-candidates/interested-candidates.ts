@@ -465,7 +465,7 @@ export class InterestedCandidatesComponent implements OnInit {
           <!DOCTYPE html>
           <html>
           <head>
-            <title>Sathlokhar - Interested Candidates Report</title>
+            <title>Sathlokhar Synergies E&amp;C Global Limited - Interested Candidates Report</title>
             <style>
               body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #0f172a; padding: 24px; }
               .header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #4f46e5; padding-bottom: 12px; margin-bottom: 20px; }
@@ -483,7 +483,7 @@ export class InterestedCandidatesComponent implements OnInit {
           <body>
             <div class="header">
               <div>
-                <h1>Sathlokhar — Interested Candidates (Interview & Screening)</h1>
+                <h1>Sathlokhar Synergies E&amp;C Global Limited — Interested Candidates (Interview &amp; Screening)</h1>
                 <div class="meta">Generated on ${new Date().toLocaleString()} · Total: ${list.length}</div>
               </div>
             </div>

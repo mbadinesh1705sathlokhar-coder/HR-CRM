@@ -277,6 +277,10 @@
   background: var(--bg-surface);
 }
 
+.crm-table tbody tr.clickable-row {
+  cursor: pointer;
+}
+
 .crm-table td {
   padding: 0.9rem 1rem;
   font-size: 0.85rem;
@@ -356,6 +360,19 @@
   gap: 0.35rem;
   font-size: 0.78rem;
   color: var(--text-muted);
+}
+
+.phone-wa-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.phone-wa-link:hover {
+  color: #16a34a;
 }
 
 .wa-mini-link {

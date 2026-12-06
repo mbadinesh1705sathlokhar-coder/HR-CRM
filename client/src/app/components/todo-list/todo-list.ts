@@ -1,39 +1,50 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterModule } from '@angular/router';
 import { SidebarComponent } from '../sidebar/sidebar';
 import { ToastContainerComponent } from '../toast-container/toast-container';
 import { TodoService } from '../../services/todo.service';
 import { ToastService } from '../../services/toast.service';
-import { TODO_STATUSES, TodoItem, TodoStatus } from '../../models/todo.model';
+import { MasterListService } from '../../services/master-list.service';
+import { AlarmMode, TODO_STATUSES, TodoItem, TodoStatus } from '../../models/todo.model';
 
 @Component({
   selector: 'app-todo-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, SidebarComponent, ToastContainerComponent],
+  imports: [CommonModule, FormsModule, RouterModule, SidebarComponent, ToastContainerComponent],
   templateUrl: './todo-list.html',
   styleUrls: ['./todo-list.css']
 })
 export class TodoListComponent implements OnInit {
   readonly todoService = inject(TodoService);
+  readonly masterList = inject(MasterListService);
   private readonly toast = inject(ToastService);
+  private readonly route = inject(ActivatedRoute);
 
   readonly statuses = TODO_STATUSES;
+  readonly createStatuses: TodoStatus[] = ['Pending', 'Notify'];
   readonly activeFilter = signal<'ALL' | TodoStatus>('ALL');
   isLoading = false;
 
-  // Add form state
+  // Add form state (default Alarm = 'loop' so Date is hidden by default)
   newDescription = '';
-  newStatus: TodoStatus = 'New';
+  newStatus: TodoStatus = 'Pending';
+  newAlarmMode: AlarmMode = 'loop';
   newNotifyDate = '';
   newNotifyTime = '';
+  newVoiceCommand = '';
+  newVoiceReply = '';
 
   // Inline edit state
   editingId: number | null = null;
   editDescription = '';
   editStatus: TodoStatus = 'New';
+  editAlarmMode: AlarmMode = 'once';
   editNotifyDate = '';
   editNotifyTime = '';
+  editVoiceCommand = '';
+  editVoiceReply = '';
 
   readonly filteredTodos = computed(() => {
     const filter = this.activeFilter();
@@ -43,6 +54,21 @@ export class TodoListComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.route.queryParamMap.subscribe((params) => {
+      const qDate = params.get('date');
+      const qTime = params.get('time');
+      if (qDate || qTime) {
+        this.newStatus = 'Notify';
+        if (qDate) {
+          this.newAlarmMode = 'once';
+          this.newNotifyDate = qDate;
+        }
+        if (qTime) {
+          this.newNotifyTime = qTime;
+        }
+      }
+    });
+
     this.isLoading = true;
     this.todoService.getTodos().subscribe({
       next: () => {
@@ -62,10 +88,44 @@ export class TodoListComponent implements OnInit {
   }
 
   onNewStatusChange(): void {
-    if (this.newStatus === 'Notify' && !this.newNotifyDate) {
+    if (this.newStatus === 'Notify' && this.newAlarmMode === 'once' && !this.newNotifyDate) {
       this.newNotifyDate = this.getTodayDateStr();
     }
     this.requestNotificationPermissionIfNeeded(this.newStatus);
+  }
+
+  onNewAlarmModeChange(): void {
+    if (this.newAlarmMode === 'once') {
+      if (!this.newNotifyDate) {
+        this.newNotifyDate = this.getTodayDateStr();
+      }
+    } else {
+      this.newNotifyDate = '';
+    }
+  }
+
+  onEditAlarmModeChange(): void {
+    if (this.editAlarmMode === 'once') {
+      if (!this.editNotifyDate) {
+        this.editNotifyDate = this.getTodayDateStr();
+      }
+    } else {
+      this.editNotifyDate = '';
+    }
+  }
+
+  onNewVoiceCommandChange(cmd: string): void {
+    const matchedReply = this.masterList.findReplyForCommand(cmd);
+    if (matchedReply) {
+      this.newVoiceReply = matchedReply;
+    }
+  }
+
+  onEditVoiceCommandChange(cmd: string): void {
+    const matchedReply = this.masterList.findReplyForCommand(cmd);
+    if (matchedReply) {
+      this.editVoiceReply = matchedReply;
+    }
   }
 
   addTodo(): void {
@@ -75,7 +135,7 @@ export class TodoListComponent implements OnInit {
       return;
     }
 
-    if (this.newStatus === 'Notify' && !this.newNotifyDate && this.newNotifyTime) {
+    if (this.newStatus === 'Notify' && this.newAlarmMode === 'once' && !this.newNotifyDate && this.newNotifyTime) {
       this.newNotifyDate = this.getTodayDateStr();
     }
 
@@ -84,15 +144,21 @@ export class TodoListComponent implements OnInit {
     this.todoService.createTodo({
       description: desc,
       status: this.newStatus,
-      notifyDate: this.newNotifyDate || null,
-      notifyTime: this.newNotifyTime || null
+      alarmMode: this.newAlarmMode,
+      notifyDate: this.newAlarmMode === 'once' ? (this.newNotifyDate || null) : null,
+      notifyTime: this.newNotifyTime || null,
+      voiceCommand: this.newVoiceCommand.trim() || null,
+      voiceReply: this.newVoiceReply.trim() || null
     }).subscribe({
       next: () => {
         this.toast.success('To-Do item added!');
         this.newDescription = '';
-        this.newStatus = 'New';
+        this.newStatus = 'Pending';
+        this.newAlarmMode = 'loop';
         this.newNotifyDate = '';
         this.newNotifyTime = '';
+        this.newVoiceCommand = '';
+        this.newVoiceReply = '';
       },
       error: (err) => this.toast.error(err?.error?.message || 'Failed to add To-Do item.')
     });
@@ -103,7 +169,7 @@ export class TodoListComponent implements OnInit {
     this.requestNotificationPermissionIfNeeded(status);
 
     const payload: Partial<TodoItem> = { status };
-    if (status === 'Notify' && !todo.notifyDate) {
+    if (status === 'Notify' && (todo.alarmMode || 'once') === 'once' && !todo.notifyDate) {
       payload.notifyDate = this.getTodayDateStr();
     }
 
@@ -119,16 +185,22 @@ export class TodoListComponent implements OnInit {
     this.editingId = todo.id ?? null;
     this.editDescription = todo.description;
     this.editStatus = todo.status;
+    this.editAlarmMode = todo.alarmMode || 'once';
     this.editNotifyDate = todo.notifyDate || '';
     this.editNotifyTime = todo.notifyTime || '';
+    this.editVoiceCommand = todo.voiceCommand || '';
+    this.editVoiceReply = todo.voiceReply || '';
   }
 
   cancelEdit(): void {
     this.editingId = null;
     this.editDescription = '';
     this.editStatus = 'New';
+    this.editAlarmMode = 'once';
     this.editNotifyDate = '';
     this.editNotifyTime = '';
+    this.editVoiceCommand = '';
+    this.editVoiceReply = '';
   }
 
   saveEdit(todo: TodoItem): void {
@@ -144,8 +216,11 @@ export class TodoListComponent implements OnInit {
     this.todoService.updateTodo(todo.id, {
       description: desc,
       status: this.editStatus,
-      notifyDate: this.editNotifyDate || null,
-      notifyTime: this.editNotifyTime || null
+      alarmMode: this.editAlarmMode,
+      notifyDate: this.editAlarmMode === 'once' ? (this.editNotifyDate || null) : null,
+      notifyTime: this.editNotifyTime || null,
+      voiceCommand: this.editVoiceCommand.trim() || null,
+      voiceReply: this.editVoiceReply.trim() || null
     }).subscribe({
       next: () => {
         this.toast.success('To-Do item updated!');
@@ -170,9 +245,12 @@ export class TodoListComponent implements OnInit {
       case 'Pending': return 'todo-status-pending';
       case 'Notify': return 'todo-status-notify';
       case 'Done': return 'todo-status-done';
-      case 'Rejected': return 'todo-status-rejected';
       default: return '';
     }
+  }
+
+  previewTodoVoice(todo: TodoItem): void {
+    this.todoService.speakOnce(this.todoService.getSpokenText(todo));
   }
 
   private getTodayDateStr(): string {

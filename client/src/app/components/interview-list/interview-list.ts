@@ -1,10 +1,13 @@
 import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { SidebarComponent } from '../sidebar/sidebar';
 import { ToastContainerComponent } from '../toast-container/toast-container';
 import { Interview, InterviewPlatform, InterviewStatus } from '../../models/interview.model';
+import { TodoItem } from '../../models/todo.model';
 import { InterviewService } from '../../services/interview.service';
+import { TodoService } from '../../services/todo.service';
 import { ToastService } from '../../services/toast.service';
 
 export interface CalendarDay {
@@ -24,8 +27,12 @@ export interface CalendarDay {
 })
 export class InterviewListComponent implements OnInit {
   private readonly interviewService = inject(InterviewService);
+  readonly todoService = inject(TodoService);
+  private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly cdr = inject(ChangeDetectorRef);
+
+  activeTab: 'interview' | 'todo' = 'interview';
 
   interviews: Interview[] = [];
   isLoading = true;
@@ -35,6 +42,7 @@ export class InterviewListComponent implements OnInit {
   viewMode: 'workWeek' | 'week' | 'day' | 'month' = 'workWeek';
   visibleDays: CalendarDay[] = [];
   readonly timeSlots: number[] = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
+  readonly todoTimeSlots: number[] = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22];
 
   // Selected event popup
   selectedInterview: Interview | null = null;
@@ -66,6 +74,71 @@ export class InterviewListComponent implements OnInit {
   ngOnInit(): void {
     this.updateCalendarDays();
     this.loadInterviews();
+    this.todoService.refreshTodos();
+  }
+
+  setActiveTab(tab: 'interview' | 'todo'): void {
+    this.activeTab = tab;
+    if (tab === 'todo') {
+      this.todoService.refreshTodos();
+    }
+    this.cdr.markForCheck();
+  }
+
+  get activeTimeSlots(): number[] {
+    return this.activeTab === 'todo' ? this.todoTimeSlots : this.timeSlots;
+  }
+
+  // Navigate to To-Do List (optionally pre-filling clicked calendar date & hour)
+  goToTodoList(dateString?: string, hour?: number, event?: MouseEvent): void {
+    if (event) event.stopPropagation();
+    const queryParams: Record<string, string> = {};
+    if (dateString) {
+      queryParams['date'] = dateString;
+    }
+    if (hour !== undefined) {
+      queryParams['time'] = `${String(hour).padStart(2, '0')}:00`;
+    }
+    this.router.navigate(['/todo-list'], { queryParams });
+  }
+
+  // To-Do items scheduled on a given day & hour (supports both Once and daily Loop alarms)
+  getTodosForSlot(dateString: string, hour: number): TodoItem[] {
+    const todayStr = this.formatDate(new Date());
+    return this.todoService.todos().filter((t) => {
+      if (!t.notifyTime && !t.notifyDate) return false;
+      const tHour = this.parseHour(t.notifyTime || '09:00');
+      if (tHour !== hour) return false;
+      if (t.alarmMode === 'loop') {
+        return !!t.notifyTime;
+      }
+      const targetDate = t.notifyDate || todayStr;
+      return targetDate === dateString;
+    });
+  }
+
+  // To-Do items scheduled on a given day (used in Month view)
+  getTodosForDay(dateString: string): TodoItem[] {
+    const todayStr = this.formatDate(new Date());
+    return this.todoService.todos().filter((t) => {
+      if (!t.notifyTime && !t.notifyDate) return false;
+      if (t.alarmMode === 'loop') {
+        return !!t.notifyTime;
+      }
+      const targetDate = t.notifyDate || todayStr;
+      return targetDate === dateString;
+    });
+  }
+
+  formatTodoTime(timeStr?: string | null): string {
+    if (!timeStr) return '09:00 AM';
+    const [hStr, mStr] = timeStr.split(':');
+    const h = parseInt(hStr, 10);
+    const m = mStr || '00';
+    if (isNaN(h)) return timeStr;
+    const suffix = h >= 12 ? 'PM' : 'AM';
+    const hr12 = h % 12 === 0 ? 12 : h % 12;
+    return `${hr12}:${m} ${suffix}`;
   }
 
   loadInterviews(): void {
@@ -221,15 +294,18 @@ export class InterviewListComponent implements OnInit {
     return `${hour - 12} PM`;
   }
 
+  // Navigate to Interested Candidates to send email & allocate interview
+  goToInterestedCandidates(): void {
+    this.router.navigate(['/interested-candidates']);
+  }
+
   // Slot interaction
   onSlotClick(day: CalendarDay, hour: number): void {
-    this.quickDate = day.dateString;
-    this.quickTime = `${String(hour).padStart(2, '0')}:00`;
-    this.quickCandidateName = '';
-    this.quickCandidateEmail = '';
-    this.quickNotes = '';
-    this.showQuickScheduleModal = true;
-    this.cdr.markForCheck();
+    if (this.activeTab === 'todo') {
+      this.goToTodoList(day.dateString, hour);
+      return;
+    }
+    this.goToInterestedCandidates();
   }
 
   saveQuickSchedule(): void {

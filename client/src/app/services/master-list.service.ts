@@ -5,6 +5,19 @@ const SKILLS_KEY = 'sathlokhar_master_skills';
 const STATUSES_KEY = 'sathlokhar_master_statuses';
 const QUALIFICATIONS_KEY = 'sathlokhar_master_qualifications';
 const REPORT_DESCRIPTIONS_KEY = 'sathlokhar_master_report_descriptions';
+const VOICE_COMMANDS_KEY = 'sathlokhar_master_voice_commands';
+
+export interface VoiceCommandPreset {
+  command: string;
+  reply: string;
+}
+
+const DEFAULT_VOICE_COMMANDS: VoiceCommandPreset[] = [
+  { command: "Captain, it's morning prayer", reply: "I'm coming" },
+  { command: "Captain, it's time for the prayer", reply: "I'm coming" },
+  { command: "Captain, it's time for the interview call", reply: 'Joining now' },
+  { command: "Captain, it's time for the team meeting", reply: 'On my way' }
+];
 
 const DEFAULT_QUALIFICATIONS: string[] = [
   '10th',
@@ -75,6 +88,37 @@ export class MasterListService {
 
   private readonly _reportDescriptions = signal<string[]>(this.loadStored(REPORT_DESCRIPTIONS_KEY, []));
   readonly reportDescriptions = this._reportDescriptions.asReadonly();
+
+  private readonly _voiceCommands = signal<VoiceCommandPreset[]>(this.loadStoredVoiceCommands());
+  readonly voiceCommands = this._voiceCommands.asReadonly();
+
+  private loadStoredVoiceCommands(): VoiceCommandPreset[] {
+    try {
+      const stored = localStorage.getItem(VOICE_COMMANDS_KEY);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed
+            .map((item: unknown): VoiceCommandPreset | null => {
+              if (typeof item === 'string' && item.trim()) {
+                return { command: item.trim(), reply: "I'm coming" };
+              }
+              if (item && typeof item === 'object' && 'command' in item) {
+                const obj = item as { command?: string; reply?: string };
+                const cmd = (obj.command || '').trim();
+                if (!cmd) return null;
+                return { command: cmd, reply: (obj.reply || "I'm coming").trim() || "I'm coming" };
+              }
+              return null;
+            })
+            .filter((x): x is VoiceCommandPreset => x !== null);
+        }
+      }
+    } catch (e) {
+      console.warn('Error loading voice commands', e);
+    }
+    return [...DEFAULT_VOICE_COMMANDS];
+  }
 
   private loadStored(key: string, defaults: string[]): string[] {
     try {
@@ -287,5 +331,59 @@ export class MasterListService {
     const updated = this._reportDescriptions().filter(d => d.toLowerCase() !== name.toLowerCase());
     this._reportDescriptions.set(updated);
     this.save(REPORT_DESCRIPTIONS_KEY, updated);
+  }
+
+  // Voice Commands CRUD (Command + Reply pairs for To-Do Voice Alarms)
+  getVoiceCommands(): VoiceCommandPreset[] {
+    return this._voiceCommands();
+  }
+
+  findReplyForCommand(command: string): string | null {
+    const clean = (command || '').trim().toLowerCase();
+    if (!clean) return null;
+    const match = this._voiceCommands().find(c => c.command.toLowerCase() === clean);
+    return match ? match.reply : null;
+  }
+
+  addVoiceCommand(command: string, reply: string): boolean {
+    const cleanCmd = command.trim();
+    const cleanReply = (reply || '').trim() || "I'm coming";
+    if (!cleanCmd) return false;
+    const current = this._voiceCommands();
+    if (current.some(c => c.command.toLowerCase() === cleanCmd.toLowerCase())) {
+      return false;
+    }
+    const updated = [...current, { command: cleanCmd, reply: cleanReply }];
+    this._voiceCommands.set(updated);
+    this.saveVoiceCommands(updated);
+    return true;
+  }
+
+  updateVoiceCommand(oldCmd: string, newCmd: string, newReply: string): boolean {
+    const cleanCmd = newCmd.trim();
+    const cleanReply = (newReply || '').trim() || "I'm coming";
+    if (!cleanCmd) return false;
+    const current = this._voiceCommands();
+    const idx = current.findIndex(c => c.command.toLowerCase() === oldCmd.toLowerCase());
+    if (idx === -1) return false;
+    const updated = [...current];
+    updated[idx] = { command: cleanCmd, reply: cleanReply };
+    this._voiceCommands.set(updated);
+    this.saveVoiceCommands(updated);
+    return true;
+  }
+
+  deleteVoiceCommand(command: string): void {
+    const updated = this._voiceCommands().filter(c => c.command.toLowerCase() !== command.toLowerCase());
+    this._voiceCommands.set(updated);
+    this.saveVoiceCommands(updated);
+  }
+
+  private saveVoiceCommands(data: VoiceCommandPreset[]): void {
+    try {
+      localStorage.setItem(VOICE_COMMANDS_KEY, JSON.stringify(data));
+    } catch (e) {
+      console.warn('Error saving voice commands', e);
+    }
   }
 }

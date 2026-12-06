@@ -63,6 +63,32 @@
             }
           }
 
+          <!-- Starting Soon (5-min Pre-Reminder) Section -->
+          @if (todoService.soonTodos().length > 0) {
+            <div class="bell-section-label soon-label">
+              <i class="bi bi-hourglass-split"></i> Starting Soon ({{ todoService.soonTodos().length }})
+            </div>
+            @for (item of todoService.soonTodos(); track item.id) {
+              <div class="bell-item is-soon">
+                <div class="bell-item-main">
+                  <div class="bell-item-desc">{{ item.description }}</div>
+                  <div class="bell-item-time soon-time">
+                    <i class="bi bi-alarm-fill"></i>
+                    In {{ todoService.getMinutesUntil(item, todoService.nowTick()) }} min — {{ todoService.formatSchedule(item) }}
+                  </div>
+                </div>
+                <div class="bell-item-actions">
+                  <button type="button" class="bell-mini-btn done" (click)="markDone(item)" title="Mark Done">
+                    <i class="bi bi-check-lg"></i> Done
+                  </button>
+                  <button type="button" class="bell-mini-btn snooze" (click)="snooze(item, 5)" title="Snooze 5 minutes">
+                    <i class="bi bi-clock-history"></i> +5m
+                  </button>
+                </div>
+              </div>
+            }
+          }
+
           <!-- Upcoming Section -->
           @if (todoService.upcomingTodos().length > 0) {
             <div class="bell-section-label">
@@ -74,6 +100,7 @@
                   <div class="bell-item-desc">{{ item.description }}</div>
                   <div class="bell-item-time">
                     <i class="bi bi-alarm"></i> {{ todoService.formatSchedule(item) }}
+                    <span class="bell-pre-note">(reminds 5m before)</span>
                   </div>
                 </div>
                 <div class="bell-item-actions">
@@ -93,28 +120,94 @@
 <!-- Ringing Alarm Alert Stack (Bottom-Right) -->
 @if (todoService.ringingAlarms().length > 0) {
   <div class="alarm-stack">
-    @for (alarm of todoService.ringingAlarms(); track alarm.id) {
-      <div class="alarm-card">
+    @for (alarm of todoService.ringingAlarms(); track alarm.todo.id) {
+      <div class="alarm-card" [class.is-early]="alarm.phase === 'early'" [class.is-due-card]="alarm.phase === 'due'">
         <div class="alarm-card-head">
-          <div class="alarm-card-badge">
-            <i class="bi bi-alarm-fill bell-ring-icon"></i>
-            <span>TO-DO ALARM</span>
+          <div class="alarm-card-badge" [class.early-badge]="alarm.phase === 'early'">
+            <i class="bi" [ngClass]="alarm.phase === 'early' ? 'bi-bell-fill' : 'bi-megaphone-fill bell-ring-icon'"></i>
+            @if (alarm.phase === 'early') {
+              <span>5 MIN REMINDER (IN {{ alarm.minutesLeft }}M)</span>
+            } @else {
+              <span>VOICE ALARM</span>
+              @if (todoService.isSoundPlaying() && todoService.voiceRepeatCurrent() > 0) {
+                <span class="voice-loop-pill">
+                  {{ todoService.voiceRepeatCurrent() }} / {{ todoService.VOICE_REPEAT_COUNT }}
+                </span>
+              }
+            }
           </div>
-          <button type="button" class="alarm-dismiss-x" (click)="dismissAlarm(alarm)" title="Dismiss">
-            <i class="bi bi-x-lg"></i>
-          </button>
+          <div class="alarm-head-right">
+            @if (todoService.isSoundPlaying()) {
+              <button type="button" class="alarm-mute-btn" (click)="stopSound()" title="Stop Voice">
+                <i class="bi bi-volume-mute-fill"></i> Stop Voice
+              </button>
+            }
+            <button type="button" class="alarm-dismiss-x" (click)="dismissAlarm(alarm)" title="Close Alarm">
+              <i class="bi bi-x-lg"></i>
+            </button>
+          </div>
         </div>
-        <div class="alarm-card-desc">{{ alarm.description }}</div>
+        <div class="alarm-card-desc">{{ alarm.todo.description }}</div>
+        @if (alarm.phase === 'due') {
+          <div class="alarm-voice-quote">
+            <i class="bi bi-volume-up-fill"></i>
+            <span>"{{ alarm.spokenText }}"</span>
+          </div>
+
+          <div class="alarm-reply-box" [class.is-listening]="todoService.isListeningForReply()">
+            <div class="alarm-reply-line">
+              <i class="bi bi-mic-fill" [class.mic-pulse]="todoService.isListeningForReply()"></i>
+              @if (todoService.isListeningForReply()) {
+                <span>Listening... say <strong>"{{ alarm.expectedReply }}"</strong> to mark Done</span>
+              } @else {
+                <span>Say <strong>"{{ alarm.expectedReply }}"</strong> after the voice prompt to mark Done</span>
+              }
+            </div>
+            <div class="alarm-snooze-hint">
+              Or say <strong>"Jarvis, remind me after 5 minutes / 1 hour"</strong> (keeps Pending)
+            </div>
+            @if (todoService.lastHeardTranscript()) {
+              <div class="alarm-heard-text">
+                Heard: "{{ todoService.lastHeardTranscript() }}"
+              </div>
+            }
+            @if (todoService.micError()) {
+              <div class="alarm-mic-error">
+                <i class="bi bi-exclamation-triangle-fill"></i> {{ todoService.micError() }}
+              </div>
+            }
+          </div>
+        }
         <div class="alarm-card-time">
-          <i class="bi bi-clock"></i> {{ todoService.formatSchedule(alarm) }}
+          <i class="bi bi-clock"></i>
+          @if (alarm.phase === 'early') {
+            Scheduled for {{ todoService.formatSchedule(alarm.todo) }} — voice alarm will recite at exact time
+          } @else if (alarm.isTest) {
+            Interactive Voice &amp; Reply Test
+          } @else {
+            {{ todoService.formatSchedule(alarm.todo) }}
+          }
         </div>
         <div class="alarm-card-actions">
-          <button type="button" class="btn btn-primary btn-sm" (click)="markDone(alarm)">
-            <i class="bi bi-check-lg"></i> Mark Done
-          </button>
-          <button type="button" class="btn btn-secondary btn-sm" (click)="snooze(alarm, 5)">
-            <i class="bi bi-clock-history"></i> Snooze 5m
-          </button>
+          @if (alarm.phase === 'due') {
+            <button type="button" class="btn btn-danger btn-sm" (click)="dismissAlarm(alarm)">
+              <i class="bi bi-x-circle-fill"></i> Close Alarm
+            </button>
+          }
+          @if (!alarm.isTest) {
+            <button type="button" class="btn btn-primary btn-sm" (click)="markDone(alarm.todo)">
+              <i class="bi bi-check-lg"></i> Mark Done
+            </button>
+          }
+          @if (alarm.phase === 'early') {
+            <button type="button" class="btn btn-secondary btn-sm" (click)="dismissAlarm(alarm)">
+              <i class="bi bi-bell-slash"></i> Got It
+            </button>
+          } @else if (!alarm.isTest) {
+            <button type="button" class="btn btn-secondary btn-sm" (click)="snooze(alarm.todo, 5)">
+              <i class="bi bi-clock-history"></i> +5m
+            </button>
+          }
         </div>
       </div>
     }

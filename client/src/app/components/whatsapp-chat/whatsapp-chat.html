@@ -76,6 +76,15 @@
             @if (selected()!.jobPosition) { · {{ selected()!.jobPosition }} }
           </div>
         </div>
+        <button
+          type="button"
+          class="wa-delete-btn"
+          [disabled]="deleting"
+          (click)="deleteSelectedChat()"
+          title="Delete chat">
+          <i class="bi bi-trash3"></i>
+          <span>Delete chat</span>
+        </button>
       </header>
 
       <div class="wa-thread">
@@ -112,3 +121,4 @@
     }
   </section>
 </div>
+<app-toast-container></app-toast-container>
