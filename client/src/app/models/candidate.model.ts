@@ -13,6 +13,7 @@ export interface Candidate {
   remarks?: string | null;
   resumeData?: string | null;
   resumeName?: string | null;
+  isFavourite?: boolean;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -39,6 +40,7 @@ export interface CandidateQueryParams {
   sort?: 'newest' | 'oldest' | 'experience_high' | 'experience_low';
   startDate?: string;
   endDate?: string;
+  isFavourite?: boolean;
 }
 
 export interface PipelineStats {

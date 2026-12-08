@@ -153,14 +153,15 @@ body {
   min-height: 100vh;
 }
 
-/* Explicit visible custom scrollbars so users can clearly see and scroll below */
+/* Explicit visible custom scrollbars so users can clearly see and scroll */
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 12px;
+  height: 12px;
 }
 
 ::-webkit-scrollbar-track {
   background: var(--scrollbar-track);
+  border-radius: 6px;
 }
 
 ::-webkit-scrollbar-thumb {
@@ -174,7 +175,7 @@ body {
 }
 
 * {
-  scrollbar-width: thin;
+  scrollbar-width: auto;
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 

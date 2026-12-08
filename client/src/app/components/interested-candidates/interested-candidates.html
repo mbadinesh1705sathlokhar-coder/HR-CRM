@@ -10,12 +10,17 @@
     <header class="content-header">
       <div class="header-left">
         <div class="title-row">
-          <h1 class="page-title">Interested Candidates</h1>
-          <span class="total-pill">{{ totalCandidates }} Total</span>
+          <h1 class="page-title">{{ activeTab === 'favourites' ? 'Favourite Candidates' : 'Interested Candidates' }}</h1>
+          <span class="total-pill" [class.fav-pill]="activeTab === 'favourites'">{{ totalCandidates }} Total</span>
         </div>
         <p class="page-subtitle">
-          <i class="bi bi-star-fill star-accent"></i>
-          All candidates marked as <strong>Interview</strong> or <strong>Screening</strong> across all dates (irrespective of date filter)
+          @if (activeTab === 'favourites') {
+            <i class="bi bi-heart-fill heart-accent"></i>
+            All candidates you have marked with a <strong>Heart</strong> — click the heart icon on any candidate to add or remove them automatically
+          } @else {
+            <i class="bi bi-star-fill star-accent"></i>
+            All candidates marked as <strong>Interview</strong> or <strong>Screening</strong> across all dates (irrespective of date filter)
+          }
         </p>
       </div>
 
@@ -66,6 +71,34 @@
     <!-- Main Body -->
     <main class="page-body">
 
+      <!-- Sub-Tabs: Interested Candidates & Favourite Candidates -->
+      <section class="sub-tabs-bar" role="tablist" aria-label="Candidate Views">
+        <button
+          type="button"
+          role="tab"
+          class="sub-tab-btn"
+          [class.active]="activeTab === 'interested'"
+          [attr.aria-selected]="activeTab === 'interested'"
+          (click)="switchTab('interested')">
+          <i class="bi bi-star-fill tab-star-icon"></i>
+          <span>Interested Candidates</span>
+          <span class="tab-count-badge">{{ interestedCount }}</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          class="sub-tab-btn"
+          [class.active]="activeTab === 'favourites'"
+          [class.fav-active]="activeTab === 'favourites'"
+          [attr.aria-selected]="activeTab === 'favourites'"
+          (click)="switchTab('favourites')">
+          <i class="bi bi-heart-fill tab-heart-icon"></i>
+          <span>Favourite Candidates</span>
+          <span class="tab-count-badge fav-count">{{ favouriteCount }}</span>
+        </button>
+      </section>
+
       <!-- Search & Sort Toolbar -->
       <section class="toolbar-card">
         <div class="search-wrap">
@@ -73,7 +106,7 @@
           <input
             type="text"
             class="search-input"
-            placeholder="Search interested candidates by name, email, phone, role, or skills..."
+            [placeholder]="activeTab === 'favourites' ? 'Search favourite candidates by name, email, phone, role, or skills...' : 'Search interested candidates by name, email, phone, role, or skills...'"
             [(ngModel)]="searchQuery"
             (ngModelChange)="onSearchInput()"
             (keyup.enter)="loadCandidates()"
@@ -88,11 +121,20 @@
         <div class="toolbar-controls">
           <div class="control-group">
             <label for="interestedStatus">Status:</label>
-            <select id="interestedStatus" class="form-select control-select" [(ngModel)]="statusFilter" (ngModelChange)="onStatusFilterChange()">
-              <option value="Interview,Screening">All (Interview & Screening)</option>
-              <option value="Interview">Interview Only</option>
-              <option value="Screening">Screening Only</option>
-            </select>
+            @if (activeTab === 'favourites') {
+              <select id="interestedStatus" class="form-select control-select" [(ngModel)]="favouriteStatusFilter" (ngModelChange)="onStatusFilterChange()">
+                <option value="ALL">All Statuses</option>
+                @for (st of masterList.statuses(); track st) {
+                  <option [value]="st">{{ st }}</option>
+                }
+              </select>
+            } @else {
+              <select id="interestedStatus" class="form-select control-select" [(ngModel)]="statusFilter" (ngModelChange)="onStatusFilterChange()">
+                <option value="Interview,Screening">All (Interview & Screening)</option>
+                <option value="Interview">Interview Only</option>
+                <option value="Screening">Screening Only</option>
+              </select>
+            }
           </div>
 
           <div class="control-group">
@@ -112,28 +154,46 @@
         @if (isLoading) {
           <div class="state-box">
             <div class="spinner"></div>
-            <p>Loading interested candidates...</p>
+            <p>Loading {{ activeTab === 'favourites' ? 'favourite' : 'interested' }} candidates...</p>
           </div>
         } @else if (candidates.length === 0) {
           <div class="state-box">
-            <i class="bi bi-star empty-icon"></i>
-            <h3>No Interested Candidates Found</h3>
-            <p>
-              @if (searchQuery) {
-                No candidates with Interview or Screening status match "{{ searchQuery }}".
-              } @else {
-                When you change any candidate's status to <strong>Interview</strong> or <strong>Screening</strong> on any date, they will appear here automatically.
-              }
-            </p>
-            <a routerLink="/candidates" class="btn btn-primary btn-sm">
-              <i class="bi bi-person-lines-fill"></i> Go to Candidates
-            </a>
+            @if (activeTab === 'favourites') {
+              <i class="bi bi-heart empty-icon fav-empty-icon"></i>
+              <h3>No Favourite Candidates Yet</h3>
+              <p>
+                @if (searchQuery) {
+                  No favourite candidates match "{{ searchQuery }}".
+                } @else {
+                  Click the <strong>heart icon</strong> on any candidate in Interested Candidates or Candidates, and they will appear here automatically.
+                }
+              </p>
+              <button type="button" class="btn btn-primary btn-sm" (click)="switchTab('interested')">
+                <i class="bi bi-star-fill"></i> Browse Interested Candidates
+              </button>
+            } @else {
+              <i class="bi bi-star empty-icon"></i>
+              <h3>No Interested Candidates Found</h3>
+              <p>
+                @if (searchQuery) {
+                  No candidates with Interview or Screening status match "{{ searchQuery }}".
+                } @else {
+                  When you change any candidate's status to <strong>Interview</strong> or <strong>Screening</strong> on any date, they will appear here automatically.
+                }
+              </p>
+              <a routerLink="/candidates" class="btn btn-primary btn-sm">
+                <i class="bi bi-person-lines-fill"></i> Go to Candidates
+              </a>
+            }
           </div>
         } @else {
           <div class="table-wrap">
             <table class="crm-table">
               <thead>
                 <tr>
+                  <th class="col-fav" title="Favourite">
+                    <i class="bi bi-heart-fill fav-th-icon"></i>
+                  </th>
                   <th>Candidate</th>
                   <th>Target Role</th>
                   <th>Experience</th>
@@ -149,6 +209,19 @@
               <tbody>
                 @for (c of candidates; track c.id) {
                   <tr class="clickable-row" (click)="openEditModal(c)" title="Click to view / edit candidate">
+                    <!-- Favourite Heart -->
+                    <td class="col-fav" (click)="$event.stopPropagation()">
+                      <button
+                        type="button"
+                        class="btn-fav-heart"
+                        [class.is-fav]="c.isFavourite"
+                        (click)="toggleFavourite(c, $event)"
+                        [title]="c.isFavourite ? 'Remove from Favourite Candidates' : 'Add to Favourite Candidates'"
+                        [attr.aria-pressed]="!!c.isFavourite">
+                        <i class="bi" [ngClass]="c.isFavourite ? 'bi-heart-fill' : 'bi-heart'"></i>
+                      </button>
+                    </td>
+
                     <!-- Candidate Name -->
                     <td>
                       <div class="candidate-name-btn">
@@ -214,7 +287,7 @@
                     <td (click)="$event.stopPropagation()">
                       <select
                         class="status-select"
-                        [ngClass]="c.status === 'Screening' ? 'badge-screening' : 'badge-interview'"
+                        [ngClass]="getStatusClass(c.status)"
                         [ngModel]="c.status"
                         (ngModelChange)="onStatusChange(c, $event)">
                         @for (st of masterList.statuses(); track st) {

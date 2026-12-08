@@ -44,6 +44,9 @@ export class CandidateService {
       if (params.endDate) {
         httpParams = httpParams.set('endDate', params.endDate);
       }
+      if (params.isFavourite !== undefined) {
+        httpParams = httpParams.set('isFavourite', String(params.isFavourite));
+      }
     }
 
     return this.http.get<CandidateListResponse>(this.baseUrl, { params: httpParams }).pipe(

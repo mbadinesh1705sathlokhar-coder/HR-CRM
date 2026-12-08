@@ -50,6 +50,7 @@ const getAllCandidates = async(req,res,next)=>{
         const sort = req.query.sort;
         const startDate = req.query.startDate;
         const endDate = req.query.endDate;
+        const isFavourite = req.query.isFavourite;
 
         let order = [['createdAt', 'DESC']];
         if(sort === 'newest'){
@@ -82,6 +83,12 @@ const getAllCandidates = async(req,res,next)=>{
             } else if (statuses.length === 1) {
                 whereCondition.status = statuses[0];
             }
+        }
+
+        if (isFavourite === 'true' || isFavourite === '1') {
+            whereCondition.isFavourite = true;
+        } else if (isFavourite === 'false' || isFavourite === '0') {
+            whereCondition.isFavourite = false;
         }
 
         if (startDate || endDate) {

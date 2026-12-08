@@ -281,6 +281,31 @@ export class CandidateListComponent implements OnInit {
     this.onSortChange();
   }
 
+  toggleFavourite(candidate: Candidate, event: Event): void {
+    event.stopPropagation();
+    if (!candidate.id) return;
+
+    const nextValue = !candidate.isFavourite;
+    candidate.isFavourite = nextValue;
+    this.cdr.markForCheck();
+
+    this.candidateService.updateCandidate(candidate.id, { isFavourite: nextValue }).subscribe({
+      next: () => {
+        if (nextValue) {
+          this.toast.success(`Added ${candidate.fullName} to Favourite Candidates.`);
+        } else {
+          this.toast.info(`Removed ${candidate.fullName} from Favourite Candidates.`);
+        }
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        candidate.isFavourite = !nextValue;
+        this.toast.error('Failed to update favourite status.');
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
   onPageSizeChange(): void {
     this.pageSize = Number(this.pageSize);
     this.currentPage = 1;

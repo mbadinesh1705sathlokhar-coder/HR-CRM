@@ -45,6 +45,10 @@ export class InterestedCandidatesComponent implements OnInit {
   candidates: Candidate[] = [];
   interviews: Interview[] = [];
 
+  activeTab: 'interested' | 'favourites' = 'interested';
+  interestedCount = 0;
+  favouriteCount = 0;
+
   isLoading = false;
   totalCandidates = 0;
   currentPage = 1;
@@ -53,6 +57,7 @@ export class InterestedCandidatesComponent implements OnInit {
 
   searchQuery = '';
   statusFilter: 'Interview,Screening' | 'Interview' | 'Screening' = 'Interview,Screening';
+  favouriteStatusFilter: string = 'ALL';
   sortBy: 'newest' | 'oldest' | 'experience_high' | 'experience_low' = 'newest';
 
   isCopying = false;
@@ -88,7 +93,75 @@ export class InterestedCandidatesComponent implements OnInit {
       });
 
     this.loadInterviews();
+    this.loadTabCounts();
     this.loadCandidates();
+  }
+
+  switchTab(tab: 'interested' | 'favourites'): void {
+    if (this.activeTab === tab) return;
+    this.activeTab = tab;
+    this.currentPage = 1;
+    this.showExportDropdown = false;
+    this.loadCandidates();
+  }
+
+  loadTabCounts(): void {
+    this.candidateService.getCandidates({
+      page: 1,
+      limit: 1,
+      status: 'Interview,Screening'
+    }).subscribe({
+      next: (res) => {
+        this.interestedCount = res.totalCandidates || 0;
+        this.cdr.markForCheck();
+      },
+      error: () => {}
+    });
+
+    this.candidateService.getCandidates({
+      page: 1,
+      limit: 1,
+      isFavourite: true
+    }).subscribe({
+      next: (res) => {
+        this.favouriteCount = res.totalCandidates || 0;
+        this.cdr.markForCheck();
+      },
+      error: () => {}
+    });
+  }
+
+  toggleFavourite(candidate: Candidate, event: Event): void {
+    event.stopPropagation();
+    if (!candidate.id) return;
+
+    const nextValue = !candidate.isFavourite;
+    candidate.isFavourite = nextValue;
+    this.cdr.markForCheck();
+
+    this.candidateService.updateCandidate(candidate.id, { isFavourite: nextValue }).subscribe({
+      next: () => {
+        this.favouriteCount = Math.max(0, this.favouriteCount + (nextValue ? 1 : -1));
+        if (nextValue) {
+          this.toast.success(`Added ${candidate.fullName} to Favourite Candidates.`);
+        } else {
+          this.toast.info(`Removed ${candidate.fullName} from Favourite Candidates.`);
+          if (this.activeTab === 'favourites') {
+            this.loadCandidates();
+          }
+        }
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        candidate.isFavourite = !nextValue;
+        this.toast.error('Failed to update favourite status.');
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  getStatusClass(status?: string): string {
+    return 'badge-' + (status || 'applied').toLowerCase();
   }
 
   onSearchInput(): void {
@@ -137,9 +210,17 @@ export class InterestedCandidatesComponent implements OnInit {
     const params: CandidateQueryParams = {
       page: this.currentPage,
       limit: this.limit,
-      status: this.statusFilter,
       sort: this.sortBy
     };
+
+    if (this.activeTab === 'favourites') {
+      params.isFavourite = true;
+      if (this.favouriteStatusFilter && this.favouriteStatusFilter !== 'ALL') {
+        params.status = this.favouriteStatusFilter;
+      }
+    } else {
+      params.status = this.statusFilter;
+    }
 
     if (this.searchQuery.trim()) {
       params.search = this.searchQuery.trim();
@@ -151,12 +232,23 @@ export class InterestedCandidatesComponent implements OnInit {
         this.totalCandidates = res.totalCandidates || 0;
         this.totalPages = res.totalPages || 1;
         this.currentPage = res.currentPage || 1;
+        if (!this.searchQuery.trim()) {
+          if (this.activeTab === 'favourites' && this.favouriteStatusFilter === 'ALL') {
+            this.favouriteCount = this.totalCandidates;
+          } else if (this.activeTab === 'interested' && this.statusFilter === 'Interview,Screening') {
+            this.interestedCount = this.totalCandidates;
+          }
+        }
         this.isLoading = false;
         this.cdr.markForCheck();
       },
       error: () => {
         this.isLoading = false;
-        this.toast.error('Failed to load interested candidates.');
+        this.toast.error(
+          this.activeTab === 'favourites'
+            ? 'Failed to load favourite candidates.'
+            : 'Failed to load interested candidates.'
+        );
         this.cdr.markForCheck();
       }
     });
@@ -195,6 +287,7 @@ export class InterestedCandidatesComponent implements OnInit {
     this.candidateService.updateCandidate(candidate.id, { status: newStatus }).subscribe({
       next: () => {
         this.toast.success(`Updated ${candidate.fullName}'s status to ${newStatus}.`);
+        this.loadTabCounts();
         this.loadCandidates();
       },
       error: () => {
@@ -243,6 +336,7 @@ export class InterestedCandidatesComponent implements OnInit {
         this.showDeleteModal = false;
         this.toast.info(`Deleted ${this.candidateToDelete?.fullName}.`);
         this.candidateToDelete = null;
+        this.loadTabCounts();
         this.loadCandidates();
       },
       error: () => {
@@ -255,6 +349,7 @@ export class InterestedCandidatesComponent implements OnInit {
   onCandidateSaved(): void {
     this.showFormModal = false;
     this.selectedCandidateForEdit = null;
+    this.loadTabCounts();
     this.loadCandidates();
   }
 
@@ -262,6 +357,7 @@ export class InterestedCandidatesComponent implements OnInit {
     this.showScheduleModal = false;
     this.selectedCandidateForSchedule = null;
     this.loadInterviews();
+    this.loadTabCounts();
     this.loadCandidates();
   }
 
@@ -269,9 +365,16 @@ export class InterestedCandidatesComponent implements OnInit {
     const params: CandidateQueryParams = {
       page: 1,
       limit: 10000,
-      status: this.statusFilter,
       sort: this.sortBy
     };
+    if (this.activeTab === 'favourites') {
+      params.isFavourite = true;
+      if (this.favouriteStatusFilter && this.favouriteStatusFilter !== 'ALL') {
+        params.status = this.favouriteStatusFilter;
+      }
+    } else {
+      params.status = this.statusFilter;
+    }
     if (this.searchQuery.trim()) {
       params.search = this.searchQuery.trim();
     }
@@ -293,11 +396,12 @@ export class InterestedCandidatesComponent implements OnInit {
           return;
         }
 
+        const label = this.activeTab === 'favourites' ? 'Favourite Candidates' : 'Interested Candidates';
         const d = new Date();
         const formattedDate = `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
         const lines: string[] = [
-          `Interested Candidates (All Dates) - Date: ${formattedDate}`,
-          `Total Interested Candidates: ${list.length}`,
+          `${label} (All Dates) - Date: ${formattedDate}`,
+          `Total ${label}: ${list.length}`,
           ''
         ];
 
@@ -401,7 +505,9 @@ export class InterestedCandidatesComponent implements OnInit {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `Sathlokhar_Interested_Candidates_${new Date().toISOString().slice(0, 10)}.csv`;
+        a.download = this.activeTab === 'favourites'
+          ? `Sathlokhar_Favourite_Candidates_${new Date().toISOString().slice(0, 10)}.csv`
+          : `Sathlokhar_Interested_Candidates_${new Date().toISOString().slice(0, 10)}.csv`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);

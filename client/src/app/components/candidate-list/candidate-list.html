@@ -322,6 +322,9 @@
         <table class="data-table">
           <thead>
             <tr>
+              <th class="col-fav" title="Favourite">
+                <i class="bi bi-heart-fill fav-th-icon"></i>
+              </th>
               <th>Candidate</th>
               <th>Target Role</th>
               <th>Experience</th>
@@ -344,6 +347,19 @@
             @for (candidate of candidates; track candidate.id) {
               <tr class="candidate-row" (click)="openEditModal(candidate)" title="Click to edit candidate">
                 
+                <!-- Favourite Heart -->
+                <td class="col-fav" (click)="$event.stopPropagation()">
+                  <button
+                    type="button"
+                    class="btn-fav-heart"
+                    [class.is-fav]="candidate.isFavourite"
+                    (click)="toggleFavourite(candidate, $event)"
+                    [title]="candidate.isFavourite ? 'Remove from Favourite Candidates' : 'Add to Favourite Candidates'"
+                    [attr.aria-pressed]="!!candidate.isFavourite">
+                    <i class="bi" [ngClass]="candidate.isFavourite ? 'bi-heart-fill' : 'bi-heart'"></i>
+                  </button>
+                </td>
+
                 <!-- Candidate Avatar & Name -->
                 <td>
                   <div class="cell-candidate">
@@ -515,8 +531,17 @@
                 <span class="card-role">{{ candidate.jobPosition }}</span>
               </div>
               
-              <!-- ONLY DELETE BUTTON IN ACTIONS (Tomato color) -->
+              <!-- FAVOURITE HEART & DELETE BUTTON IN ACTIONS -->
               <div class="card-actions" (click)="$event.stopPropagation()">
+                <button
+                  type="button"
+                  class="btn-fav-heart"
+                  [class.is-fav]="candidate.isFavourite"
+                  (click)="toggleFavourite(candidate, $event)"
+                  [title]="candidate.isFavourite ? 'Remove from Favourite Candidates' : 'Add to Favourite Candidates'"
+                  [attr.aria-pressed]="!!candidate.isFavourite">
+                  <i class="bi" [ngClass]="candidate.isFavourite ? 'bi-heart-fill' : 'bi-heart'"></i>
+                </button>
                 <button type="button" class="btn-icon danger btn-tomato" (click)="confirmDelete(candidate, $event)" title="Delete Candidate">
                   <i class="bi bi-trash3-fill"></i>
                 </button>
