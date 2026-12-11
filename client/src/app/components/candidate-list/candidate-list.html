@@ -244,6 +244,21 @@
           </div>
         </div>
 
+        <!-- Role Filter -->
+        <div class="filter-item">
+          <label class="filter-label" for="candidateRoleFilter">Role:</label>
+          <select
+            id="candidateRoleFilter"
+            class="form-select select-compact"
+            [(ngModel)]="selectedRole"
+            (change)="onRoleChange()">
+            <option value="ALL">All Roles</option>
+            @for (role of allRoles; track role) {
+              <option [value]="role">{{ role }}</option>
+            }
+          </select>
+        </div>
+
         <!-- Page Limit -->
         <div class="filter-item">
           <label class="filter-label">Show:</label>
@@ -297,15 +312,15 @@
         </div>
         <h3>No Candidates Found</h3>
         <p>
-          @if (searchQuery || selectedStatus !== 'ALL' || startDate || endDate) {
-            No candidates matched your filter criteria. Try modifying or clearing your date/search filters.
+          @if (searchQuery || selectedStatus !== 'ALL' || selectedRole !== 'ALL' || startDate || endDate) {
+            No candidates matched your filter criteria. Try modifying or clearing your role/date/search filters.
           } @else {
             Your candidate pipeline is currently empty. Start by adding your first applicant!
           }
         </p>
         <div class="empty-actions">
-          @if (searchQuery || selectedStatus !== 'ALL' || startDate || endDate) {
-            <button type="button" class="btn btn-secondary" (click)="clearSearch(); filterByStatus('ALL'); clearDateRange()">
+          @if (searchQuery || selectedStatus !== 'ALL' || selectedRole !== 'ALL' || startDate || endDate) {
+            <button type="button" class="btn btn-secondary" (click)="selectedRole = 'ALL'; clearSearch(); filterByStatus('ALL'); clearDateRange()">
               <i class="bi bi-x-circle"></i> Clear Filters
             </button>
           }
@@ -326,7 +341,7 @@
                 <i class="bi bi-heart-fill fav-th-icon"></i>
               </th>
               <th>Candidate</th>
-              <th>Target Role</th>
+              <th>Role</th>
               <th>Experience</th>
               <th>Qualification</th>
               <th>Contact</th>

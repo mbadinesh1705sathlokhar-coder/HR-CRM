@@ -67,6 +67,7 @@ export class CandidateListComponent implements OnInit {
   pageSize = 5;
   searchQuery = '';
   selectedStatus: CandidateStatus | 'ALL' = 'ALL';
+  selectedRole = 'ALL';
   selectedSort: 'newest' | 'oldest' | 'experience_high' | 'experience_low' = 'newest';
   startDate = '';
   endDate = '';
@@ -111,6 +112,10 @@ export class CandidateListComponent implements OnInit {
 
   get allStatuses(): string[] {
     return this.masterList.statuses();
+  }
+
+  get allRoles(): string[] {
+    return this.masterList.positions();
   }
 
   ngOnInit(): void {
@@ -185,6 +190,7 @@ export class CandidateListComponent implements OnInit {
       limit: this.pageSize,
       search: this.searchQuery,
       status: this.selectedStatus === 'ALL' ? undefined : this.selectedStatus,
+      jobPosition: this.selectedRole === 'ALL' ? undefined : this.selectedRole,
       sort: this.selectedSort,
       startDate: this.startDate || undefined,
       endDate: this.endDate || undefined
@@ -206,7 +212,11 @@ export class CandidateListComponent implements OnInit {
   }
 
   loadStats(): void {
-    this.candidateService.getStats(this.startDate || undefined, this.endDate || undefined).subscribe({
+    this.candidateService.getStats(
+      this.startDate || undefined,
+      this.endDate || undefined,
+      this.selectedRole === 'ALL' ? undefined : this.selectedRole
+    ).subscribe({
       next: (res) => {
         if (res.data) {
           this.stats = res.data;
@@ -247,6 +257,12 @@ export class CandidateListComponent implements OnInit {
     this.selectedStatus = status;
     this.currentPage = 1;
     this.loadCandidates();
+  }
+
+  onRoleChange(): void {
+    this.currentPage = 1;
+    this.loadCandidates();
+    this.loadStats();
   }
 
   onSortChange(): void {
@@ -489,6 +505,7 @@ export class CandidateListComponent implements OnInit {
       limit: 1000,
       search: this.searchQuery,
       status: this.selectedStatus === 'ALL' ? undefined : this.selectedStatus,
+      jobPosition: this.selectedRole === 'ALL' ? undefined : this.selectedRole,
       sort: this.selectedSort,
       startDate: this.startDate || undefined,
       endDate: this.endDate || undefined
@@ -596,7 +613,7 @@ export class CandidateListComponent implements OnInit {
         const headers = [
           'ID',
           'Candidate Name',
-          'Target Role',
+          'Role',
           'Email',
           'Phone',
           'Experience (Years)',
@@ -752,7 +769,7 @@ export class CandidateListComponent implements OnInit {
                 <tr>
                   <th style="width: 30px;">#</th>
                   <th>Candidate Name</th>
-                  <th>Target Role</th>
+                  <th>Role</th>
                   <th>Contact Details</th>
                   <th style="text-align: center;">Exp</th>
                   <th>Qualification</th>

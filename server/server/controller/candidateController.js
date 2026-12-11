@@ -51,6 +51,7 @@ const getAllCandidates = async(req,res,next)=>{
         const startDate = req.query.startDate;
         const endDate = req.query.endDate;
         const isFavourite = req.query.isFavourite;
+        const jobPosition = req.query.jobPosition;
 
         let order = [['createdAt', 'DESC']];
         if(sort === 'newest'){
@@ -89,6 +90,10 @@ const getAllCandidates = async(req,res,next)=>{
             whereCondition.isFavourite = true;
         } else if (isFavourite === 'false' || isFavourite === '0') {
             whereCondition.isFavourite = false;
+        }
+
+        if (jobPosition && jobPosition !== 'ALL') {
+            whereCondition.jobPosition = jobPosition.trim();
         }
 
         if (startDate || endDate) {
@@ -178,8 +183,11 @@ const getOneCandidate = async(req,res,next)=>{
 
 const getCandidateStats = async (req, res, next) => {
     try {
-        const { startDate, endDate } = req.query;
+        const { startDate, endDate, jobPosition } = req.query;
         const dateWhere = {};
+        if (jobPosition && jobPosition !== 'ALL') {
+            dateWhere.jobPosition = jobPosition.trim();
+        }
         if (startDate || endDate) {
             dateWhere.createdAt = {};
             if (startDate) {

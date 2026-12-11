@@ -120,6 +120,16 @@
 
         <div class="toolbar-controls">
           <div class="control-group">
+            <label for="interestedRole">Role:</label>
+            <select id="interestedRole" class="form-select control-select" [(ngModel)]="roleFilter" (ngModelChange)="onRoleFilterChange()">
+              <option value="ALL">All Roles</option>
+              @for (role of masterList.positions(); track role) {
+                <option [value]="role">{{ role }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="control-group">
             <label for="interestedStatus">Status:</label>
             @if (activeTab === 'favourites') {
               <select id="interestedStatus" class="form-select control-select" [(ngModel)]="favouriteStatusFilter" (ngModelChange)="onStatusFilterChange()">
@@ -195,7 +205,7 @@
                     <i class="bi bi-heart-fill fav-th-icon"></i>
                   </th>
                   <th>Candidate</th>
-                  <th>Target Role</th>
+                  <th>Role</th>
                   <th>Experience</th>
                   <th>Qualification</th>
                   <th>Contact</th>

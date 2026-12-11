@@ -58,6 +58,7 @@ export class InterestedCandidatesComponent implements OnInit {
   searchQuery = '';
   statusFilter: 'Interview,Screening' | 'Interview' | 'Screening' = 'Interview,Screening';
   favouriteStatusFilter: string = 'ALL';
+  roleFilter: string = 'ALL';
   sortBy: 'newest' | 'oldest' | 'experience_high' | 'experience_low' = 'newest';
 
   isCopying = false;
@@ -178,6 +179,11 @@ export class InterestedCandidatesComponent implements OnInit {
     this.loadCandidates();
   }
 
+  onRoleFilterChange(): void {
+    this.currentPage = 1;
+    this.loadCandidates();
+  }
+
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
     const target = event.target as HTMLElement;
@@ -226,13 +232,17 @@ export class InterestedCandidatesComponent implements OnInit {
       params.search = this.searchQuery.trim();
     }
 
+    if (this.roleFilter && this.roleFilter !== 'ALL') {
+      params.jobPosition = this.roleFilter;
+    }
+
     this.candidateService.getCandidates(params).subscribe({
       next: (res) => {
         this.candidates = res.data || [];
         this.totalCandidates = res.totalCandidates || 0;
         this.totalPages = res.totalPages || 1;
         this.currentPage = res.currentPage || 1;
-        if (!this.searchQuery.trim()) {
+        if (!this.searchQuery.trim() && this.roleFilter === 'ALL') {
           if (this.activeTab === 'favourites' && this.favouriteStatusFilter === 'ALL') {
             this.favouriteCount = this.totalCandidates;
           } else if (this.activeTab === 'interested' && this.statusFilter === 'Interview,Screening') {
@@ -378,6 +388,9 @@ export class InterestedCandidatesComponent implements OnInit {
     if (this.searchQuery.trim()) {
       params.search = this.searchQuery.trim();
     }
+    if (this.roleFilter && this.roleFilter !== 'ALL') {
+      params.jobPosition = this.roleFilter;
+    }
     return params;
   }
 
@@ -465,7 +478,7 @@ export class InterestedCandidatesComponent implements OnInit {
         const headers = [
           'ID',
           'Candidate Name',
-          'Target Role',
+          'Role',
           'Email',
           'Phone',
           'Experience (Years)',

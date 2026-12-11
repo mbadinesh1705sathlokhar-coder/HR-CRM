@@ -41,6 +41,7 @@ export interface CandidateQueryParams {
   startDate?: string;
   endDate?: string;
   isFavourite?: boolean;
+  jobPosition?: string;
 }
 
 export interface PipelineStats {
