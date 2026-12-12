@@ -291,6 +291,8 @@ export class TodoService {
   }
 
   dismissAlarm(id: number): void {
+    const hadAlarm = this.ringingAlarms().some((item) => item.todo.id === id);
+    if (!hadAlarm) return;
     this.ringingAlarms.update((list) => list.filter((item) => item.todo.id !== id));
     if (this.ringingAlarms().length === 0) {
       this.stopAlarmSound();
@@ -804,10 +806,14 @@ export class TodoService {
       this.updateTodo(todoId, { status: 'Done' }).subscribe({
         error: () => {}
       });
-      this.speakOnce('Copy that, Captain! Marked as done.');
+    }
+
+    if (typeof window !== 'undefined') {
+      setTimeout(() => {
+        this.speakOnce('Ok Captain, copied');
+      }, 120);
     } else {
-      // Test alarm (-1) or already updated
-      this.speakOnce('Copy that, Captain!');
+      this.speakOnce('Ok Captain, copied');
     }
   }
 
