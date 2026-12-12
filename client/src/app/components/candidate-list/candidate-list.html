@@ -212,52 +212,20 @@
       </div>
 
       <div class="toolbar-right">
-        
-        <!-- Date to Date Filter -->
-        <div class="filter-item date-range-filter">
-          <label class="filter-label"><i class="bi bi-calendar-range"></i> Date:</label>
-          <div class="date-inputs-group">
-            <input 
-              type="date" 
-              class="form-control date-input" 
-              [(ngModel)]="startDate" 
-              (change)="onDateRangeChange()" 
-              title="From Date"
-            />
-            <span class="date-separator">to</span>
-            <input 
-              type="date" 
-              class="form-control date-input" 
-              [(ngModel)]="endDate" 
-              (change)="onDateRangeChange()" 
-              title="To Date"
-            />
-            @if (startDate || endDate) {
-              <button 
-                type="button" 
-                class="btn-clear-date" 
-                (click)="clearDateRange()" 
-                title="Clear date range filter">
-                <i class="bi bi-x-circle-fill"></i>
-              </button>
-            }
-          </div>
-        </div>
 
-        <!-- Role Filter -->
-        <div class="filter-item">
-          <label class="filter-label" for="candidateRoleFilter">Role:</label>
-          <select
-            id="candidateRoleFilter"
-            class="form-select select-compact"
-            [(ngModel)]="selectedRole"
-            (change)="onRoleChange()">
-            <option value="ALL">All Roles</option>
-            @for (role of allRoles; track role) {
-              <option [value]="role">{{ role }}</option>
-            }
-          </select>
-        </div>
+        <!-- Filter Button -->
+        <button
+          type="button"
+          class="btn-filter-toggle"
+          [class.active]="showFilters || activeFilterCount > 0"
+          (click)="toggleFilters()">
+          <i class="bi bi-funnel-fill"></i>
+          <span>Filter</span>
+          @if (activeFilterCount > 0) {
+            <span class="filter-count-badge">{{ activeFilterCount }}</span>
+          }
+          <i class="bi" [ngClass]="showFilters ? 'bi-chevron-up' : 'bi-chevron-down'" style="font-size: 0.7rem;"></i>
+        </button>
 
         <!-- Page Limit -->
         <div class="filter-item">
@@ -296,6 +264,52 @@
       </div>
     </section>
 
+    <!-- Collapsible Filter Panel -->
+    @if (showFilters) {
+      <section class="filter-panel-card">
+        <div class="filter-panel-grid">
+          <div class="filter-panel-field">
+            <label class="filter-label"><i class="bi bi-calendar-range"></i> From Date</label>
+            <input type="date" class="form-control date-input" [(ngModel)]="draftStartDate" />
+          </div>
+
+          <div class="filter-panel-field">
+            <label class="filter-label"><i class="bi bi-calendar-range"></i> To Date</label>
+            <input type="date" class="form-control date-input" [(ngModel)]="draftEndDate" />
+          </div>
+
+          <div class="filter-panel-field">
+            <label class="filter-label" for="candidateRoleFilter"><i class="bi bi-briefcase"></i> Role</label>
+            <select id="candidateRoleFilter" class="form-select select-compact" [(ngModel)]="draftRole">
+              <option value="ALL">All Roles</option>
+              @for (role of allRoles; track role) {
+                <option [value]="role">{{ role }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="filter-panel-field">
+            <label class="filter-label" for="candidateSourceFilter"><i class="bi bi-globe2"></i> Source</label>
+            <select id="candidateSourceFilter" class="form-select select-compact" [(ngModel)]="draftSource">
+              <option value="ALL">All Sources</option>
+              @for (src of allSources; track src) {
+                <option [value]="src">{{ src }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="filter-panel-actions">
+          <button type="button" class="btn btn-secondary btn-sm" (click)="clearAllFilters()">
+            <i class="bi bi-arrow-counterclockwise"></i> Clear Filters
+          </button>
+          <button type="button" class="btn btn-primary btn-sm" (click)="applyFilters()">
+            <i class="bi bi-check2-circle"></i> Apply Filters
+          </button>
+        </div>
+      </section>
+    }
+
     <!-- Loading State -->
     @if (isLoading) {
       <div class="loading-state">
@@ -312,15 +326,15 @@
         </div>
         <h3>No Candidates Found</h3>
         <p>
-          @if (searchQuery || selectedStatus !== 'ALL' || selectedRole !== 'ALL' || startDate || endDate) {
-            No candidates matched your filter criteria. Try modifying or clearing your role/date/search filters.
+          @if (searchQuery || selectedStatus !== 'ALL' || selectedRole !== 'ALL' || selectedSource !== 'ALL' || startDate || endDate) {
+            No candidates matched your filter criteria. Try modifying or clearing your role/source/date/search filters.
           } @else {
             Your candidate pipeline is currently empty. Start by adding your first applicant!
           }
         </p>
         <div class="empty-actions">
-          @if (searchQuery || selectedStatus !== 'ALL' || selectedRole !== 'ALL' || startDate || endDate) {
-            <button type="button" class="btn btn-secondary" (click)="selectedRole = 'ALL'; clearSearch(); filterByStatus('ALL'); clearDateRange()">
+          @if (searchQuery || selectedStatus !== 'ALL' || selectedRole !== 'ALL' || selectedSource !== 'ALL' || startDate || endDate) {
+            <button type="button" class="btn btn-secondary" (click)="searchQuery = ''; selectedStatus = 'ALL'; clearAllFilters()">
               <i class="bi bi-x-circle"></i> Clear Filters
             </button>
           }
@@ -342,6 +356,7 @@
               </th>
               <th>Candidate</th>
               <th>Role</th>
+              <th>Source</th>
               <th>Experience</th>
               <th>Qualification</th>
               <th>Contact</th>
@@ -390,6 +405,15 @@
                 <!-- Role -->
                 <td>
                   <span class="cell-role">{{ candidate.jobPosition }}</span>
+                </td>
+
+                <!-- Source -->
+                <td>
+                  @if (candidate.source) {
+                    <span class="source-pill">{{ candidate.source }}</span>
+                  } @else {
+                    <span class="no-sched-text">—</span>
+                  }
                 </td>
 
                 <!-- Experience -->
@@ -567,6 +591,11 @@
               <span class="badge badge-exp">
                 <i class="bi bi-clock-history"></i> {{ candidate.experience }} yrs experience
               </span>
+              @if (candidate.source) {
+                <span class="source-pill">
+                  <i class="bi bi-globe2"></i> {{ candidate.source }}
+                </span>
+              }
               
               <div (click)="$event.stopPropagation()">
                 <select

@@ -82,6 +82,9 @@ export class CandidateFormModalComponent implements OnInit {
     if (this.candidate?.qualification) {
       this.masterList.addQualification(this.candidate.qualification);
     }
+    if (this.candidate?.source) {
+      this.masterList.addSource(this.candidate.source);
+    }
 
     this.originalDateStr = this.toDateInputValue(this.candidate?.createdAt);
 
@@ -90,6 +93,7 @@ export class CandidateFormModalComponent implements OnInit {
       email: [this.candidate?.email || '', [Validators.required, Validators.email]],
       phone: [this.candidate?.phone || '', [Validators.required, Validators.pattern(/^[0-9+() -]{7,20}$/)]],
       jobPosition: [defaultPosition, [Validators.required]],
+      source: [this.candidate?.source || ''],
       experience: [this.candidate?.experience ?? 0, [Validators.required, Validators.min(0), Validators.max(50)]],
       qualification: [this.candidate?.qualification || ''],
       createdAt: [this.originalDateStr, [Validators.required]],
@@ -118,6 +122,7 @@ export class CandidateFormModalComponent implements OnInit {
       email: formVal.email.trim(),
       phone: formVal.phone.trim(),
       jobPosition: formVal.jobPosition.trim(),
+      source: formVal.source?.trim() || null,
       experience: Number(formVal.experience),
       qualification: formVal.qualification?.trim() || null,
       skills: formVal.skills.trim(),

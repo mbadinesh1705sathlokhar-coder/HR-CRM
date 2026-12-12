@@ -25,6 +25,8 @@ export class TodoListComponent implements OnInit {
   readonly statuses = TODO_STATUSES;
   readonly createStatuses: TodoStatus[] = ['Pending', 'Notify'];
   readonly activeFilter = signal<'ALL' | TodoStatus>('ALL');
+  readonly showFilters = signal<boolean>(false);
+  readonly draftFilter = signal<'ALL' | TodoStatus>('ALL');
   isLoading = false;
 
   // Add form state (default Alarm = 'loop' so Date is hidden by default)
@@ -85,6 +87,24 @@ export class TodoListComponent implements OnInit {
     const list = this.todoService.todos();
     if (status === 'ALL') return list.length;
     return list.filter((t) => t.status === status).length;
+  }
+
+  toggleFilters(): void {
+    if (!this.showFilters()) {
+      this.draftFilter.set(this.activeFilter());
+    }
+    this.showFilters.update((v) => !v);
+  }
+
+  applyFilters(): void {
+    this.activeFilter.set(this.draftFilter());
+    this.showFilters.set(false);
+  }
+
+  clearFilters(): void {
+    this.activeFilter.set('ALL');
+    this.draftFilter.set('ALL');
+    this.showFilters.set(false);
   }
 
   onNewStatusChange(): void {

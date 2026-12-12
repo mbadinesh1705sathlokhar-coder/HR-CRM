@@ -45,6 +45,13 @@
         <button 
           type="button" 
           class="tab-btn" 
+          [class.active]="activeTab === 'sources'" 
+          (click)="activeTab = 'sources'">
+          <i class="bi bi-globe2"></i> Source ({{ masterList.sources().length }})
+        </button>
+        <button 
+          type="button" 
+          class="tab-btn" 
           [class.active]="activeTab === 'reportDescriptions'" 
           (click)="activeTab = 'reportDescriptions'">
           <i class="bi bi-bar-chart-line-fill"></i> Report Descriptions ({{ masterList.reportDescriptions().length }})
@@ -381,6 +388,81 @@
                             <i class="bi bi-pencil-fill"></i> Edit
                           </button>
                           <button type="button" class="btn-action btn-tomato" (click)="deleteQualification(q)" title="Delete Qualification">
+                            <i class="bi bi-trash3-fill"></i> Delete
+                          </button>
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+
+      <!-- ==========================================
+           TAB 4.5: Sources (Job Portals)
+           ========================================== -->
+      @if (activeTab === 'sources') {
+        <section class="master-card">
+          <div class="card-header-bar">
+            <div>
+              <h2 class="section-title">Source (Job Portals) Master List</h2>
+              <p class="section-desc">These options populate the <strong>"Source"</strong> dropdown in the Candidate form and filters so you can track which job portal each candidate came from.</p>
+            </div>
+          </div>
+
+          <div class="add-bar">
+            <div class="input-wrap">
+              <i class="bi bi-globe2 input-icon"></i>
+              <input
+                type="text"
+                class="form-control"
+                placeholder="Enter new job portal / source (e.g. Naukri, LinkedIn, Indeed, WorkIndia, Referral)..."
+                [(ngModel)]="newSource"
+                (keyup.enter)="addSource()"
+              />
+            </div>
+            <button type="button" class="btn btn-primary" (click)="addSource()">
+              <i class="bi bi-plus-lg"></i> Add Source
+            </button>
+          </div>
+
+          <div class="items-table-wrap">
+            <table class="items-table">
+              <thead>
+                <tr>
+                  <th style="width: 60px;">#</th>
+                  <th>Source / Job Portal</th>
+                  <th style="width: 160px; text-align: right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (src of masterList.sources(); track src; let idx = $index) {
+                  <tr class="item-row">
+                    <td class="col-num">{{ idx + 1 }}</td>
+                    <td>
+                      @if (editingSource === src) {
+                        <div class="inline-edit-box">
+                          <input type="text" class="form-control input-sm" [(ngModel)]="editSourceValue" (keyup.enter)="saveEditSource(src)" autofocus />
+                          <button type="button" class="btn btn-sm btn-primary" (click)="saveEditSource(src)">Save</button>
+                          <button type="button" class="btn btn-sm btn-tomato" (click)="cancelEditSource()">Cancel</button>
+                        </div>
+                      } @else {
+                        <div class="item-name-cell">
+                          <span class="item-title">{{ src }}</span>
+                          <span class="badge badge-pos">Active Option</span>
+                        </div>
+                      }
+                    </td>
+                    <td style="text-align: right;">
+                      <div class="row-actions">
+                        @if (editingSource !== src) {
+                          <button type="button" class="btn-action edit" (click)="startEditSource(src)" title="Edit Source">
+                            <i class="bi bi-pencil-fill"></i> Edit
+                          </button>
+                          <button type="button" class="btn-action btn-tomato" (click)="deleteSource(src)" title="Delete Source">
                             <i class="bi bi-trash3-fill"></i> Delete
                           </button>
                         }

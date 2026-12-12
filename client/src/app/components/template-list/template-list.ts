@@ -31,6 +31,8 @@ export class TemplateListComponent implements OnInit {
   templates: EmailTemplate[] = [];
   isLoading = false;
   selectedPosition = 'ALL';
+  showFilters = false;
+  draftPosition = 'ALL';
 
   // Modal State
   showFormModal = false;
@@ -81,6 +83,26 @@ export class TemplateListComponent implements OnInit {
 
   filterByPosition(pos: string): void {
     this.selectedPosition = pos;
+    this.loadTemplates();
+  }
+
+  toggleFilters(): void {
+    if (!this.showFilters) {
+      this.draftPosition = this.selectedPosition;
+    }
+    this.showFilters = !this.showFilters;
+  }
+
+  applyFilters(): void {
+    this.selectedPosition = this.draftPosition;
+    this.showFilters = false;
+    this.loadTemplates();
+  }
+
+  clearFilters(): void {
+    this.selectedPosition = 'ALL';
+    this.draftPosition = 'ALL';
+    this.showFilters = false;
     this.loadTemplates();
   }
 

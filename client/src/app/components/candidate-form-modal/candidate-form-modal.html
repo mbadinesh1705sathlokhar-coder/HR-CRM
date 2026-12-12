@@ -74,23 +74,38 @@
           </div>
         </div>
 
-        <!-- Job Position / Target Role Dropdown (Managed centrally in Add List tab) -->
-        <div class="form-group">
-          <label class="form-label" for="jobPosition">
-            Job Position / Target Role <span class="required">*</span>
-          </label>
-          <select
-            id="jobPosition"
-            class="form-select"
-            [class.is-invalid]="form.get('jobPosition')?.touched && form.get('jobPosition')?.invalid"
-            formControlName="jobPosition">
-            @for (role of masterList.positions(); track role) {
-              <option [value]="role">{{ role }}</option>
+        <!-- Job Position & Source Grid (Managed centrally in Add List tab) -->
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="jobPosition">
+              Job Position / Target Role <span class="required">*</span>
+            </label>
+            <select
+              id="jobPosition"
+              class="form-select"
+              [class.is-invalid]="form.get('jobPosition')?.touched && form.get('jobPosition')?.invalid"
+              formControlName="jobPosition">
+              @for (role of masterList.positions(); track role) {
+                <option [value]="role">{{ role }}</option>
+              }
+            </select>
+            @if (form.get('jobPosition')?.touched && form.get('jobPosition')?.hasError('required')) {
+              <div class="invalid-feedback">Job position is required.</div>
             }
-          </select>
-          @if (form.get('jobPosition')?.touched && form.get('jobPosition')?.hasError('required')) {
-            <div class="invalid-feedback">Job position is required.</div>
-          }
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="source">Source</label>
+            <select
+              id="source"
+              class="form-select"
+              formControlName="source">
+              <option value="">-- Select Source --</option>
+              @for (src of masterList.sources(); track src) {
+                <option [value]="src">{{ src }}</option>
+              }
+            </select>
+          </div>
         </div>
 
         <!-- Experience & Status Grid -->

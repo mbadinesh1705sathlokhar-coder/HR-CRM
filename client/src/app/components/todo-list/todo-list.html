@@ -13,29 +13,56 @@
           </span>
         </div>
       </div>
+
+      <div class="header-actions">
+        <button
+          type="button"
+          class="btn-filter-toggle"
+          [class.active]="showFilters() || activeFilter() !== 'ALL'"
+          (click)="toggleFilters()">
+          <i class="bi bi-funnel-fill"></i>
+          <span>Filter</span>
+          @if (activeFilter() !== 'ALL') {
+            <span class="filter-count-badge">1</span>
+          }
+          <i class="bi" [ngClass]="showFilters() ? 'bi-chevron-up' : 'bi-chevron-down'" style="font-size: 0.7rem;"></i>
+        </button>
+      </div>
     </header>
 
     <main class="page-body">
 
-      <!-- Status Filter Pills -->
-      <section class="status-pills">
-        <button
-          type="button"
-          class="status-pill-btn"
-          [class.active]="activeFilter() === 'ALL'"
-          (click)="activeFilter.set('ALL')">
-          All <span class="pill-num">{{ countByStatus('ALL') }}</span>
-        </button>
-        @for (st of statuses; track st) {
-          <button
-            type="button"
-            class="status-pill-btn"
-            [class.active]="activeFilter() === st"
-            (click)="activeFilter.set(st)">
-            {{ st }} <span class="pill-num">{{ countByStatus(st) }}</span>
-          </button>
-        }
-      </section>
+      <!-- Collapsible Status Filter Panel -->
+      @if (showFilters()) {
+        <section class="filter-panel-card">
+          <div class="status-pills">
+            <button
+              type="button"
+              class="status-pill-btn"
+              [class.active]="draftFilter() === 'ALL'"
+              (click)="draftFilter.set('ALL')">
+              All <span class="pill-num">{{ countByStatus('ALL') }}</span>
+            </button>
+            @for (st of statuses; track st) {
+              <button
+                type="button"
+                class="status-pill-btn"
+                [class.active]="draftFilter() === st"
+                (click)="draftFilter.set(st)">
+                {{ st }} <span class="pill-num">{{ countByStatus(st) }}</span>
+              </button>
+            }
+          </div>
+          <div class="filter-panel-actions">
+            <button type="button" class="btn btn-secondary btn-sm" (click)="clearFilters()">
+              <i class="bi bi-arrow-counterclockwise"></i> Clear Filters
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" (click)="applyFilters()">
+              <i class="bi bi-check2-circle"></i> Apply Filters
+            </button>
+          </div>
+        </section>
+      }
 
       <!-- Main Card -->
       <section class="master-card">

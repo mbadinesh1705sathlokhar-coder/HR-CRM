@@ -59,7 +59,15 @@ export class InterestedCandidatesComponent implements OnInit {
   statusFilter: 'Interview,Screening' | 'Interview' | 'Screening' = 'Interview,Screening';
   favouriteStatusFilter: string = 'ALL';
   roleFilter: string = 'ALL';
+  sourceFilter: string = 'ALL';
   sortBy: 'newest' | 'oldest' | 'experience_high' | 'experience_low' = 'newest';
+
+  // Collapsible Filter Panel state & draft selections
+  showFilters = false;
+  draftRoleFilter: string = 'ALL';
+  draftSourceFilter: string = 'ALL';
+  draftStatusFilter: 'Interview,Screening' | 'Interview' | 'Screening' = 'Interview,Screening';
+  draftFavouriteStatusFilter: string = 'ALL';
 
   isCopying = false;
   isCopied = false;
@@ -184,6 +192,52 @@ export class InterestedCandidatesComponent implements OnInit {
     this.loadCandidates();
   }
 
+  get activeFilterCount(): number {
+    let count = 0;
+    if (this.roleFilter !== 'ALL') count++;
+    if (this.sourceFilter !== 'ALL') count++;
+    if (this.activeTab === 'favourites' && this.favouriteStatusFilter !== 'ALL') count++;
+    if (this.activeTab === 'interested' && this.statusFilter !== 'Interview,Screening') count++;
+    return count;
+  }
+
+  toggleFilters(): void {
+    if (!this.showFilters) {
+      this.draftRoleFilter = this.roleFilter;
+      this.draftSourceFilter = this.sourceFilter;
+      this.draftStatusFilter = this.statusFilter;
+      this.draftFavouriteStatusFilter = this.favouriteStatusFilter;
+    }
+    this.showFilters = !this.showFilters;
+  }
+
+  applyFilters(): void {
+    this.roleFilter = this.draftRoleFilter;
+    this.sourceFilter = this.draftSourceFilter;
+    if (this.activeTab === 'favourites') {
+      this.favouriteStatusFilter = this.draftFavouriteStatusFilter;
+    } else {
+      this.statusFilter = this.draftStatusFilter;
+    }
+    this.currentPage = 1;
+    this.showFilters = false;
+    this.loadCandidates();
+  }
+
+  clearFilters(): void {
+    this.roleFilter = 'ALL';
+    this.draftRoleFilter = 'ALL';
+    this.sourceFilter = 'ALL';
+    this.draftSourceFilter = 'ALL';
+    this.statusFilter = 'Interview,Screening';
+    this.draftStatusFilter = 'Interview,Screening';
+    this.favouriteStatusFilter = 'ALL';
+    this.draftFavouriteStatusFilter = 'ALL';
+    this.currentPage = 1;
+    this.showFilters = false;
+    this.loadCandidates();
+  }
+
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
     const target = event.target as HTMLElement;
@@ -236,13 +290,17 @@ export class InterestedCandidatesComponent implements OnInit {
       params.jobPosition = this.roleFilter;
     }
 
+    if (this.sourceFilter && this.sourceFilter !== 'ALL') {
+      params.source = this.sourceFilter;
+    }
+
     this.candidateService.getCandidates(params).subscribe({
       next: (res) => {
         this.candidates = res.data || [];
         this.totalCandidates = res.totalCandidates || 0;
         this.totalPages = res.totalPages || 1;
         this.currentPage = res.currentPage || 1;
-        if (!this.searchQuery.trim() && this.roleFilter === 'ALL') {
+        if (!this.searchQuery.trim() && this.roleFilter === 'ALL' && this.sourceFilter === 'ALL') {
           if (this.activeTab === 'favourites' && this.favouriteStatusFilter === 'ALL') {
             this.favouriteCount = this.totalCandidates;
           } else if (this.activeTab === 'interested' && this.statusFilter === 'Interview,Screening') {
@@ -391,6 +449,9 @@ export class InterestedCandidatesComponent implements OnInit {
     if (this.roleFilter && this.roleFilter !== 'ALL') {
       params.jobPosition = this.roleFilter;
     }
+    if (this.sourceFilter && this.sourceFilter !== 'ALL') {
+      params.source = this.sourceFilter;
+    }
     return params;
   }
 
@@ -424,6 +485,7 @@ export class InterestedCandidatesComponent implements OnInit {
           const parts: string[] = [
             `${i + 1}. ${c.fullName || 'N/A'}`,
             c.jobPosition ? `Role: ${c.jobPosition}` : '',
+            c.source ? `Source: ${c.source}` : '',
             c.phone ? `Phone: ${c.phone}` : '',
             c.email ? `Email: ${c.email}` : '',
             c.experience !== undefined && c.experience !== null ? `Exp: ${c.experience} yrs` : '',
@@ -479,6 +541,7 @@ export class InterestedCandidatesComponent implements OnInit {
           'ID',
           'Candidate Name',
           'Role',
+          'Source',
           'Email',
           'Phone',
           'Experience (Years)',
@@ -500,6 +563,7 @@ export class InterestedCandidatesComponent implements OnInit {
             c.id || '',
             `"${(c.fullName || '').replace(/"/g, '""')}"`,
             `"${(c.jobPosition || '').replace(/"/g, '""')}"`,
+            `"${(c.source || '').replace(/"/g, '""')}"`,
             `"${(c.email || '').replace(/"/g, '""')}"`,
             `"${(c.phone || '').replace(/"/g, '""')}"`,
             c.experience ?? 0,
@@ -568,6 +632,7 @@ export class InterestedCandidatesComponent implements OnInit {
               <td style="text-align: center; color: #64748b;">${idx + 1}</td>
               <td><strong>${c.fullName}</strong></td>
               <td>${c.jobPosition || '—'}</td>
+              <td>${c.source || '—'}</td>
               <td>${c.email}<br><span style="color:#64748b; font-size:11px;">${c.phone}</span></td>
               <td style="text-align: center;">${c.experience} yr(s)</td>
               <td>${c.qualification || '—'}</td>
@@ -612,6 +677,7 @@ export class InterestedCandidatesComponent implements OnInit {
                   <th>#</th>
                   <th>Candidate</th>
                   <th>Role</th>
+                  <th>Source</th>
                   <th>Contact</th>
                   <th>Exp</th>
                   <th>Qualification</th>

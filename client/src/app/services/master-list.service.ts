@@ -4,6 +4,7 @@ const POSITIONS_KEY = 'sathlokhar_master_positions';
 const SKILLS_KEY = 'sathlokhar_master_skills';
 const STATUSES_KEY = 'sathlokhar_master_statuses';
 const QUALIFICATIONS_KEY = 'sathlokhar_master_qualifications';
+const SOURCES_KEY = 'sathlokhar_master_sources';
 const REPORT_DESCRIPTIONS_KEY = 'sathlokhar_master_report_descriptions';
 const VOICE_COMMANDS_KEY = 'sathlokhar_master_voice_commands';
 
@@ -32,6 +33,19 @@ const DEFAULT_QUALIFICATIONS: string[] = [
   'M.E / M.Tech',
   'MBA',
   'MCA'
+];
+
+const DEFAULT_SOURCES: string[] = [
+  'Naukri',
+  'LinkedIn',
+  'Indeed',
+  'WorkIndia',
+  'Apna',
+  'Foundit',
+  'Shine',
+  'Referral',
+  'Walk-in',
+  'Direct'
 ];
 
 const DEFAULT_POSITIONS: string[] = [
@@ -85,6 +99,9 @@ export class MasterListService {
 
   private readonly _qualifications = signal<string[]>(this.loadStored(QUALIFICATIONS_KEY, DEFAULT_QUALIFICATIONS));
   readonly qualifications = this._qualifications.asReadonly();
+
+  private readonly _sources = signal<string[]>(this.loadStored(SOURCES_KEY, DEFAULT_SOURCES));
+  readonly sources = this._sources.asReadonly();
 
   private readonly _reportDescriptions = signal<string[]>(this.loadStored(REPORT_DESCRIPTIONS_KEY, []));
   readonly reportDescriptions = this._reportDescriptions.asReadonly();
@@ -294,6 +311,43 @@ export class MasterListService {
     const updated = this._qualifications().filter(q => q.toLowerCase() !== name.toLowerCase());
     this._qualifications.set(updated);
     this.save(QUALIFICATIONS_KEY, updated);
+  }
+
+  // Sources (Job Portals) CRUD
+  getSources(): string[] {
+    return this._sources();
+  }
+
+  addSource(name: string): boolean {
+    const clean = name.trim();
+    if (!clean) return false;
+    const current = this._sources();
+    if (current.some(s => s.toLowerCase() === clean.toLowerCase())) {
+      return false;
+    }
+    const updated = [...current, clean];
+    this._sources.set(updated);
+    this.save(SOURCES_KEY, updated);
+    return true;
+  }
+
+  updateSource(oldName: string, newName: string): boolean {
+    const clean = newName.trim();
+    if (!clean) return false;
+    const current = this._sources();
+    const idx = current.findIndex(s => s.toLowerCase() === oldName.toLowerCase());
+    if (idx === -1) return false;
+    const updated = [...current];
+    updated[idx] = clean;
+    this._sources.set(updated);
+    this.save(SOURCES_KEY, updated);
+    return true;
+  }
+
+  deleteSource(name: string): void {
+    const updated = this._sources().filter(s => s.toLowerCase() !== name.toLowerCase());
+    this._sources.set(updated);
+    this.save(SOURCES_KEY, updated);
   }
 
   // Report Descriptions CRUD

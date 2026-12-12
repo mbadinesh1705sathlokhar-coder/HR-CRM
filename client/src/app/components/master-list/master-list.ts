@@ -20,7 +20,7 @@ export class MasterListComponent implements OnInit {
   private readonly todoService = inject(TodoService);
   private readonly cdr = inject(ChangeDetectorRef);
 
-  activeTab: 'positions' | 'skills' | 'statuses' | 'qualifications' | 'reportDescriptions' | 'voiceCommands' = 'positions';
+  activeTab: 'positions' | 'skills' | 'statuses' | 'qualifications' | 'sources' | 'reportDescriptions' | 'voiceCommands' = 'positions';
 
   // Position inputs & edit
   newPosition = '';
@@ -41,6 +41,11 @@ export class MasterListComponent implements OnInit {
   newQualification = '';
   editingQualification: string | null = null;
   editQualificationValue = '';
+
+  // Source (Job Portal) inputs & edit
+  newSource = '';
+  editingSource: string | null = null;
+  editSourceValue = '';
 
   // Report description inputs & edit
   newReportDescription = '';
@@ -249,6 +254,52 @@ export class MasterListComponent implements OnInit {
   deleteQualification(q: string): void {
     this.masterList.deleteQualification(q);
     this.toast.info(`Qualification "${q}" removed.`);
+    this.cdr.markForCheck();
+  }
+
+  // Source (Job Portal) actions
+  addSource(): void {
+    const clean = this.newSource.trim();
+    if (!clean) {
+      this.toast.error('Please enter a source / job portal name.');
+      return;
+    }
+    if (this.masterList.addSource(clean)) {
+      this.toast.success(`Source "${clean}" added!`);
+      this.newSource = '';
+    } else {
+      this.toast.error(`Source "${clean}" already exists.`);
+    }
+    this.cdr.markForCheck();
+  }
+
+  startEditSource(s: string): void {
+    this.editingSource = s;
+    this.editSourceValue = s;
+  }
+
+  cancelEditSource(): void {
+    this.editingSource = null;
+    this.editSourceValue = '';
+  }
+
+  saveEditSource(oldS: string): void {
+    const clean = this.editSourceValue.trim();
+    if (!clean) {
+      this.toast.error('Source name cannot be empty.');
+      return;
+    }
+    if (this.masterList.updateSource(oldS, clean)) {
+      this.toast.success(`Source updated to "${clean}"!`);
+      this.editingSource = null;
+      this.editSourceValue = '';
+    }
+    this.cdr.markForCheck();
+  }
+
+  deleteSource(s: string): void {
+    this.masterList.deleteSource(s);
+    this.toast.info(`Source "${s}" removed.`);
     this.cdr.markForCheck();
   }
 

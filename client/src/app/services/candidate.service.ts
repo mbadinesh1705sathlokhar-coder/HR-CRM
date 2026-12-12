@@ -50,6 +50,9 @@ export class CandidateService {
       if (params.jobPosition && params.jobPosition !== 'ALL') {
         httpParams = httpParams.set('jobPosition', params.jobPosition);
       }
+      if (params.source && params.source !== 'ALL') {
+        httpParams = httpParams.set('source', params.source);
+      }
     }
 
     return this.http.get<CandidateListResponse>(this.baseUrl, { params: httpParams }).pipe(
@@ -73,7 +76,7 @@ export class CandidateService {
     return this.http.delete<{ success: boolean; message: string }>(`${this.baseUrl}/${id}`);
   }
 
-  getStats(startDate?: string, endDate?: string, jobPosition?: string): Observable<{ success: boolean; data: PipelineStats }> {
+  getStats(startDate?: string, endDate?: string, jobPosition?: string, source?: string): Observable<{ success: boolean; data: PipelineStats }> {
     let httpParams = new HttpParams();
     if (startDate) {
       httpParams = httpParams.set('startDate', startDate);
@@ -83,6 +86,9 @@ export class CandidateService {
     }
     if (jobPosition && jobPosition !== 'ALL') {
       httpParams = httpParams.set('jobPosition', jobPosition);
+    }
+    if (source && source !== 'ALL') {
+      httpParams = httpParams.set('source', source);
     }
     return this.http.get<{ success: boolean; data: PipelineStats }>(`${this.baseUrl}/stats`, { params: httpParams }).pipe(
       timeout(4000)

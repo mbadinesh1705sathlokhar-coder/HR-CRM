@@ -14,6 +14,19 @@
       </div>
 
       <div class="header-actions">
+        <button
+          type="button"
+          class="btn-filter-toggle"
+          [class.active]="showFilters || selectedPosition !== 'ALL'"
+          (click)="toggleFilters()">
+          <i class="bi bi-funnel-fill"></i>
+          <span>Filter</span>
+          @if (selectedPosition !== 'ALL') {
+            <span class="filter-count-badge">1</span>
+          }
+          <i class="bi" [ngClass]="showFilters ? 'bi-chevron-up' : 'bi-chevron-down'" style="font-size: 0.7rem;"></i>
+        </button>
+
         <button type="button" class="btn btn-primary" (click)="openAddModal()">
           <i class="bi bi-plus-lg"></i>
           <span>Create New Template</span>
@@ -24,26 +37,38 @@
     <!-- Main Container -->
     <main class="page-body">
 
-      <!-- Position Filter Pills -->
-      <div class="position-filter-bar">
-        <span class="filter-title">Filter by Position:</span>
-        <button 
-          type="button" 
-          class="pos-chip" 
-          [class.active]="selectedPosition === 'ALL'" 
-          (click)="filterByPosition('ALL')">
-          All ({{ templates.length }})
-        </button>
-        @for (pos of availablePositions; track pos) {
-          <button 
-            type="button" 
-            class="pos-chip" 
-            [class.active]="selectedPosition === pos" 
-            (click)="filterByPosition(pos)">
-            {{ pos }}
-          </button>
-        }
-      </div>
+      <!-- Collapsible Position Filter Panel -->
+      @if (showFilters) {
+        <section class="filter-panel-card">
+          <div class="position-filter-bar">
+            <span class="filter-title">Filter by Position:</span>
+            <button 
+              type="button" 
+              class="pos-chip" 
+              [class.active]="draftPosition === 'ALL'" 
+              (click)="draftPosition = 'ALL'">
+              All
+            </button>
+            @for (pos of availablePositions; track pos) {
+              <button 
+                type="button" 
+                class="pos-chip" 
+                [class.active]="draftPosition === pos" 
+                (click)="draftPosition = pos">
+                {{ pos }}
+              </button>
+            }
+          </div>
+          <div class="filter-panel-actions">
+            <button type="button" class="btn btn-secondary btn-sm" (click)="clearFilters()">
+              <i class="bi bi-arrow-counterclockwise"></i> Clear Filters
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" (click)="applyFilters()">
+              <i class="bi bi-check2-circle"></i> Apply Filters
+            </button>
+          </div>
+        </section>
+      }
 
       <!-- Loading State -->
       @if (isLoading) {

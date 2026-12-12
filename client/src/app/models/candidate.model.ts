@@ -8,6 +8,7 @@ export interface Candidate {
   skills: string;
   experience: number;
   qualification?: string | null;
+  source?: string | null;
   jobPosition: string;
   status: CandidateStatus;
   remarks?: string | null;
@@ -42,6 +43,7 @@ export interface CandidateQueryParams {
   endDate?: string;
   isFavourite?: boolean;
   jobPosition?: string;
+  source?: string;
 }
 
 export interface PipelineStats {

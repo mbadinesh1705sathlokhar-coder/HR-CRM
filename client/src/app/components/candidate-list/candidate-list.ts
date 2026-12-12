@@ -68,9 +68,17 @@ export class CandidateListComponent implements OnInit {
   searchQuery = '';
   selectedStatus: CandidateStatus | 'ALL' = 'ALL';
   selectedRole = 'ALL';
+  selectedSource = 'ALL';
   selectedSort: 'newest' | 'oldest' | 'experience_high' | 'experience_low' = 'newest';
   startDate = '';
   endDate = '';
+
+  // Collapsible Filter Panel state & draft selections
+  showFilters = false;
+  draftStartDate = '';
+  draftEndDate = '';
+  draftRole = 'ALL';
+  draftSource = 'ALL';
 
   // Pipeline Stats
   stats: PipelineStats = {
@@ -116,6 +124,60 @@ export class CandidateListComponent implements OnInit {
 
   get allRoles(): string[] {
     return this.masterList.positions();
+  }
+
+  get allSources(): string[] {
+    return this.masterList.sources();
+  }
+
+  get activeFilterCount(): number {
+    let count = 0;
+    if (this.selectedRole !== 'ALL') count++;
+    if (this.selectedSource !== 'ALL') count++;
+    if (!this.isViewingCurrentMonth && (this.startDate || this.endDate)) count++;
+    return count;
+  }
+
+  toggleFilters(): void {
+    if (!this.showFilters) {
+      this.draftStartDate = this.startDate;
+      this.draftEndDate = this.endDate;
+      this.draftRole = this.selectedRole;
+      this.draftSource = this.selectedSource;
+    }
+    this.showFilters = !this.showFilters;
+  }
+
+  applyFilters(): void {
+    if (this.draftStartDate !== this.startDate || this.draftEndDate !== this.endDate) {
+      this.activeMonthLabel = '';
+      this.isViewingCurrentMonth = false;
+    }
+    this.startDate = this.draftStartDate;
+    this.endDate = this.draftEndDate;
+    this.selectedRole = this.draftRole;
+    this.selectedSource = this.draftSource;
+    this.currentPage = 1;
+    this.showFilters = false;
+    this.loadCandidates();
+    this.loadStats();
+  }
+
+  clearAllFilters(): void {
+    this.selectedRole = 'ALL';
+    this.draftRole = 'ALL';
+    this.selectedSource = 'ALL';
+    this.draftSource = 'ALL';
+    this.startDate = '';
+    this.endDate = '';
+    this.draftStartDate = '';
+    this.draftEndDate = '';
+    this.activeMonthLabel = '';
+    this.isViewingCurrentMonth = false;
+    this.currentPage = 1;
+    this.showFilters = false;
+    this.loadCandidates();
+    this.loadStats();
   }
 
   ngOnInit(): void {
@@ -191,6 +253,7 @@ export class CandidateListComponent implements OnInit {
       search: this.searchQuery,
       status: this.selectedStatus === 'ALL' ? undefined : this.selectedStatus,
       jobPosition: this.selectedRole === 'ALL' ? undefined : this.selectedRole,
+      source: this.selectedSource === 'ALL' ? undefined : this.selectedSource,
       sort: this.selectedSort,
       startDate: this.startDate || undefined,
       endDate: this.endDate || undefined
@@ -215,7 +278,8 @@ export class CandidateListComponent implements OnInit {
     this.candidateService.getStats(
       this.startDate || undefined,
       this.endDate || undefined,
-      this.selectedRole === 'ALL' ? undefined : this.selectedRole
+      this.selectedRole === 'ALL' ? undefined : this.selectedRole,
+      this.selectedSource === 'ALL' ? undefined : this.selectedSource
     ).subscribe({
       next: (res) => {
         if (res.data) {
@@ -506,6 +570,7 @@ export class CandidateListComponent implements OnInit {
       search: this.searchQuery,
       status: this.selectedStatus === 'ALL' ? undefined : this.selectedStatus,
       jobPosition: this.selectedRole === 'ALL' ? undefined : this.selectedRole,
+      source: this.selectedSource === 'ALL' ? undefined : this.selectedSource,
       sort: this.selectedSort,
       startDate: this.startDate || undefined,
       endDate: this.endDate || undefined
@@ -542,6 +607,7 @@ export class CandidateListComponent implements OnInit {
           const parts: string[] = [
             `${i + 1}. ${c.fullName || 'N/A'}`,
             c.jobPosition ? `Role: ${c.jobPosition}` : '',
+            c.source ? `Source: ${c.source}` : '',
             c.phone ? `Phone: ${c.phone}` : '',
             c.email ? `Email: ${c.email}` : '',
             c.experience !== undefined && c.experience !== null ? `Exp: ${c.experience} yrs` : '',
@@ -614,6 +680,7 @@ export class CandidateListComponent implements OnInit {
           'ID',
           'Candidate Name',
           'Role',
+          'Source',
           'Email',
           'Phone',
           'Experience (Years)',
@@ -635,6 +702,7 @@ export class CandidateListComponent implements OnInit {
             c.id || '',
             `"${(c.fullName || '').replace(/"/g, '""')}"`,
             `"${(c.jobPosition || '').replace(/"/g, '""')}"`,
+            `"${(c.source || '').replace(/"/g, '""')}"`,
             `"${(c.email || '').replace(/"/g, '""')}"`,
             `"${(c.phone || '').replace(/"/g, '""')}"`,
             c.experience ?? 0,
@@ -700,6 +768,7 @@ export class CandidateListComponent implements OnInit {
               <td style="text-align: center; color: #64748b;">${idx + 1}</td>
               <td><strong>${c.fullName}</strong></td>
               <td>${c.jobPosition}</td>
+              <td>${c.source || '—'}</td>
               <td>${c.email}<br><span style="color:#64748b; font-size:11px;">${c.phone}</span></td>
               <td style="text-align: center;">${c.experience} yr(s)</td>
               <td>${c.qualification || '—'}</td>
@@ -770,6 +839,7 @@ export class CandidateListComponent implements OnInit {
                   <th style="width: 30px;">#</th>
                   <th>Candidate Name</th>
                   <th>Role</th>
+                  <th>Source</th>
                   <th>Contact Details</th>
                   <th style="text-align: center;">Exp</th>
                   <th>Qualification</th>

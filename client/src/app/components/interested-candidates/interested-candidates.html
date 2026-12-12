@@ -119,33 +119,18 @@
         </div>
 
         <div class="toolbar-controls">
-          <div class="control-group">
-            <label for="interestedRole">Role:</label>
-            <select id="interestedRole" class="form-select control-select" [(ngModel)]="roleFilter" (ngModelChange)="onRoleFilterChange()">
-              <option value="ALL">All Roles</option>
-              @for (role of masterList.positions(); track role) {
-                <option [value]="role">{{ role }}</option>
-              }
-            </select>
-          </div>
-
-          <div class="control-group">
-            <label for="interestedStatus">Status:</label>
-            @if (activeTab === 'favourites') {
-              <select id="interestedStatus" class="form-select control-select" [(ngModel)]="favouriteStatusFilter" (ngModelChange)="onStatusFilterChange()">
-                <option value="ALL">All Statuses</option>
-                @for (st of masterList.statuses(); track st) {
-                  <option [value]="st">{{ st }}</option>
-                }
-              </select>
-            } @else {
-              <select id="interestedStatus" class="form-select control-select" [(ngModel)]="statusFilter" (ngModelChange)="onStatusFilterChange()">
-                <option value="Interview,Screening">All (Interview & Screening)</option>
-                <option value="Interview">Interview Only</option>
-                <option value="Screening">Screening Only</option>
-              </select>
+          <button
+            type="button"
+            class="btn-filter-toggle"
+            [class.active]="showFilters || activeFilterCount > 0"
+            (click)="toggleFilters()">
+            <i class="bi bi-funnel-fill"></i>
+            <span>Filter</span>
+            @if (activeFilterCount > 0) {
+              <span class="filter-count-badge">{{ activeFilterCount }}</span>
             }
-          </div>
+            <i class="bi" [ngClass]="showFilters ? 'bi-chevron-up' : 'bi-chevron-down'" style="font-size: 0.7rem;"></i>
+          </button>
 
           <div class="control-group">
             <label for="interestedLimit">Show:</label>
@@ -158,6 +143,60 @@
           </div>
         </div>
       </section>
+
+      <!-- Collapsible Filter Panel -->
+      @if (showFilters) {
+        <section class="filter-panel-card">
+          <div class="filter-panel-grid">
+            <div class="filter-panel-field">
+              <label for="interestedRole"><i class="bi bi-briefcase"></i> Role</label>
+              <select id="interestedRole" class="form-select control-select" [(ngModel)]="draftRoleFilter">
+                <option value="ALL">All Roles</option>
+                @for (role of masterList.positions(); track role) {
+                  <option [value]="role">{{ role }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="filter-panel-field">
+              <label for="interestedSource"><i class="bi bi-globe2"></i> Source</label>
+              <select id="interestedSource" class="form-select control-select" [(ngModel)]="draftSourceFilter">
+                <option value="ALL">All Sources</option>
+                @for (src of masterList.sources(); track src) {
+                  <option [value]="src">{{ src }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="filter-panel-field">
+              <label for="interestedStatus"><i class="bi bi-flag"></i> Status</label>
+              @if (activeTab === 'favourites') {
+                <select id="interestedStatus" class="form-select control-select" [(ngModel)]="draftFavouriteStatusFilter">
+                  <option value="ALL">All Statuses</option>
+                  @for (st of masterList.statuses(); track st) {
+                    <option [value]="st">{{ st }}</option>
+                  }
+                </select>
+              } @else {
+                <select id="interestedStatus" class="form-select control-select" [(ngModel)]="draftStatusFilter">
+                  <option value="Interview,Screening">All (Interview & Screening)</option>
+                  <option value="Interview">Interview Only</option>
+                  <option value="Screening">Screening Only</option>
+                </select>
+              }
+            </div>
+          </div>
+
+          <div class="filter-panel-actions">
+            <button type="button" class="btn btn-secondary btn-sm" (click)="clearFilters()">
+              <i class="bi bi-arrow-counterclockwise"></i> Clear Filters
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" (click)="applyFilters()">
+              <i class="bi bi-check2-circle"></i> Apply Filters
+            </button>
+          </div>
+        </section>
+      }
 
       <!-- Table Card -->
       <section class="table-card">
@@ -206,6 +245,7 @@
                   </th>
                   <th>Candidate</th>
                   <th>Role</th>
+                  <th>Source</th>
                   <th>Experience</th>
                   <th>Qualification</th>
                   <th>Contact</th>
@@ -242,6 +282,15 @@
 
                     <!-- Target Role -->
                     <td class="role-cell">{{ c.jobPosition || '—' }}</td>
+
+                    <!-- Source -->
+                    <td>
+                      @if (c.source) {
+                        <span class="source-pill">{{ c.source }}</span>
+                      } @else {
+                        <span class="muted-dash">—</span>
+                      }
+                    </td>
 
                     <!-- Experience -->
                     <td>

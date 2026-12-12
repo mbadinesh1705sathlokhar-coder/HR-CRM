@@ -35,6 +35,10 @@
               <span class="dot-separator">•</span>
               <i class="bi bi-mortarboard"></i> {{ candidate.qualification }}
             }
+            @if (candidate.source) {
+              <span class="dot-separator">•</span>
+              <i class="bi bi-globe2"></i> {{ candidate.source }}
+            }
           </div>
         </div>
       </div>
