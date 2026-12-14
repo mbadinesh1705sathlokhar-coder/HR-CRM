@@ -175,7 +175,7 @@ const sendCandidateEmail = async (req, res, next) => {
                     ${content.replace(/\n/g, '<br/>')}
                 </div>
                 <div style="padding: 16px 24px; background-color: #f8fafc; border-top: 1px solid #e2e8f0; font-size: 12px; color: #64748b; text-align: center;">
-                    <p style="margin: 0;">Sent via Sathlokhar Synergies Global Limited</p>
+                    <p style="margin: 0;">Sent via Sathlokhar Synergys E&amp;C Global Limited</p>
                 </div>
             </div>
         `;
@@ -197,7 +197,7 @@ const sendCandidateEmail = async (req, res, next) => {
                 });
 
                 await transporter.sendMail({
-                    from: `"Sathlokhar Synergies Global Limited" <${emailUser}>`,
+                    from: `"Sathlokhar Synergys E&C Global Limited" <${emailUser}>`,
                     to: toEmail,
                     subject: subject,
                     html: htmlBody,

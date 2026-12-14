@@ -46,7 +46,7 @@ export class SendEmailModalComponent implements OnInit {
       this.recipientEmail = this.candidate.email || '';
     }
     this.interviewDate = this.scheduledInterview?.interviewDate || this.getTodayDateStr();
-    this.interviewTime = this.normalizeTimeTo24h(this.scheduledInterview?.interviewTime || '') || '';
+    this.interviewTime = this.normalizeTimeTo24h(this.scheduledInterview?.interviewTime || '') || '10:00';
     this.loadTemplates();
   }
 
@@ -117,14 +117,11 @@ export class SendEmailModalComponent implements OnInit {
 
   private setupFallbackTemplate(): void {
     const pos = this.candidate?.jobPosition || 'Role';
-    const candName = this.candidate?.fullName || 'Candidate';
     const dateStr = this.interviewDate ? this.formatDateDisplay(this.interviewDate) : 'Scheduled Date';
     const timeStr = this.interviewTime ? this.formatTime12h(this.interviewTime) : '10:00 AM';
 
-    this.emailSubject = `Interview Invitation for ${pos} Position - Sathlokhar Synergies E&C Global Limited`;
-    this.emailContent = `Dear ${candName},
-
-Thank you for your interest in the ${pos} position with Sathlokhar Synergies E&C Global Limited. We reviewed your profile and are pleased to invite you for an interview.
+    this.emailSubject = `Interview Invitation for ${pos} Role - Sathlokhar Synergys E&C Global Limited`;
+    this.emailContent = `Thank you for showing interest in the ${pos} role at Sathlokhar Synergys E&C Global Limited. We reviewed your profile and are pleased to invite you for an interview.
 
 Interview Details:
 • Position: ${pos}
@@ -139,7 +136,7 @@ If you have any questions or require rescheduling, kindly reply to this email.
 Best regards,
 HR & Recruitment Team
 Dinesh Kumar - 7401415749
-Sathlokhar Synergies E&C Global Limited`;
+Sathlokhar Synergys  E&C Global Limited`;
     this.emailImageUrl = null;
     this.isPositionMatched = true;
   }

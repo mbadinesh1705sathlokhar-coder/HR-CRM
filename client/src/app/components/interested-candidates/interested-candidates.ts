@@ -60,12 +60,16 @@ export class InterestedCandidatesComponent implements OnInit {
   favouriteStatusFilter: string = 'ALL';
   roleFilter: string = 'ALL';
   sourceFilter: string = 'ALL';
+  startDate: string = '';
+  endDate: string = '';
   sortBy: 'newest' | 'oldest' | 'experience_high' | 'experience_low' = 'newest';
 
   // Collapsible Filter Panel state & draft selections
   showFilters = false;
   draftRoleFilter: string = 'ALL';
   draftSourceFilter: string = 'ALL';
+  draftStartDate: string = '';
+  draftEndDate: string = '';
   draftStatusFilter: 'Interview,Screening' | 'Interview' | 'Screening' = 'Interview,Screening';
   draftFavouriteStatusFilter: string = 'ALL';
 
@@ -194,6 +198,7 @@ export class InterestedCandidatesComponent implements OnInit {
 
   get activeFilterCount(): number {
     let count = 0;
+    if (this.startDate || this.endDate) count++;
     if (this.roleFilter !== 'ALL') count++;
     if (this.sourceFilter !== 'ALL') count++;
     if (this.activeTab === 'favourites' && this.favouriteStatusFilter !== 'ALL') count++;
@@ -203,6 +208,8 @@ export class InterestedCandidatesComponent implements OnInit {
 
   toggleFilters(): void {
     if (!this.showFilters) {
+      this.draftStartDate = this.startDate;
+      this.draftEndDate = this.endDate;
       this.draftRoleFilter = this.roleFilter;
       this.draftSourceFilter = this.sourceFilter;
       this.draftStatusFilter = this.statusFilter;
@@ -212,6 +219,8 @@ export class InterestedCandidatesComponent implements OnInit {
   }
 
   applyFilters(): void {
+    this.startDate = this.draftStartDate;
+    this.endDate = this.draftEndDate;
     this.roleFilter = this.draftRoleFilter;
     this.sourceFilter = this.draftSourceFilter;
     if (this.activeTab === 'favourites') {
@@ -225,6 +234,10 @@ export class InterestedCandidatesComponent implements OnInit {
   }
 
   clearFilters(): void {
+    this.startDate = '';
+    this.endDate = '';
+    this.draftStartDate = '';
+    this.draftEndDate = '';
     this.roleFilter = 'ALL';
     this.draftRoleFilter = 'ALL';
     this.sourceFilter = 'ALL';
@@ -294,13 +307,21 @@ export class InterestedCandidatesComponent implements OnInit {
       params.source = this.sourceFilter;
     }
 
+    if (this.startDate) {
+      params.startDate = this.startDate;
+    }
+
+    if (this.endDate) {
+      params.endDate = this.endDate;
+    }
+
     this.candidateService.getCandidates(params).subscribe({
       next: (res) => {
         this.candidates = res.data || [];
         this.totalCandidates = res.totalCandidates || 0;
         this.totalPages = res.totalPages || 1;
         this.currentPage = res.currentPage || 1;
-        if (!this.searchQuery.trim() && this.roleFilter === 'ALL' && this.sourceFilter === 'ALL') {
+        if (!this.searchQuery.trim() && this.roleFilter === 'ALL' && this.sourceFilter === 'ALL' && !this.startDate && !this.endDate) {
           if (this.activeTab === 'favourites' && this.favouriteStatusFilter === 'ALL') {
             this.favouriteCount = this.totalCandidates;
           } else if (this.activeTab === 'interested' && this.statusFilter === 'Interview,Screening') {
@@ -451,6 +472,12 @@ export class InterestedCandidatesComponent implements OnInit {
     }
     if (this.sourceFilter && this.sourceFilter !== 'ALL') {
       params.source = this.sourceFilter;
+    }
+    if (this.startDate) {
+      params.startDate = this.startDate;
+    }
+    if (this.endDate) {
+      params.endDate = this.endDate;
     }
     return params;
   }

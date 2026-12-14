@@ -99,7 +99,15 @@ If you have any questions or require rescheduling, kindly reply to this email.
 Best regards,
 HR & Recruitment Team
 Dinesh Kumar - 7401415749
-Sathlokhar Synergies  E&C Global Limited`;
+Sathlokhar Synergys  E&C Global Limited`;
+
+        const standardBody = `Thank you for showing interest in the {{position}} role at Sathlokhar Synergys E&C Global Limited. We reviewed your profile and are pleased to invite you for an interview.
+
+Interview Details:
+• Position: {{position}}
+• Date: {{interviewDate}}
+• Time: {{interviewTime}}
+${standardClosing}`;
 
         const templateCount = await EmailTemplate.count();
         if (templateCount === 0) {
@@ -107,77 +115,48 @@ Sathlokhar Synergies  E&C Global Limited`;
                 {
                     position: 'Site Engineer',
                     templateName: 'Site Engineer Interview Invitation',
-                    subject: 'Interview Invitation for Site Engineer Role - Sathlokhar Synergies E&C Global Limited',
+                    subject: 'Interview Invitation for Site Engineer Role - Sathlokhar Synergys E&C Global Limited',
                     description: 'Standard interview call letter for Site Engineer candidates',
-                    content: `Dear {{candidateName}},
-
-Thank you for your application for the Site Engineer position with Sathlokhar Synergies E&C Global Limited. We reviewed your profile and are pleased to invite you for an interview.
-
-Interview Details:
-• Position: {{position}}
-• Date: {{interviewDate}}
-• Time: {{interviewTime}}
-${standardClosing}`
+                    content: standardBody
                 },
                 {
                     position: 'Telecaller',
                     templateName: 'Telecaller Interview Invitation',
                     subject: 'Interview Call: Telecaller Executive Role',
                     description: 'Interview invitation for Telecaller role',
-                    content: `Dear {{candidateName}},
-
-We are pleased to invite you for an interview for the Telecaller position.
-
-Interview Details:
-• Position: {{position}}
-• Date: {{interviewDate}}
-• Time: {{interviewTime}}
-${standardClosing}`
+                    content: standardBody
                 },
                 {
                     position: 'Developer',
                     templateName: 'Developer Technical Interview',
                     subject: 'Interview Schedule for Developer Position',
                     description: 'Technical interview for developers',
-                    content: `Dear {{candidateName}},
-
-Thank you for applying for the Developer position. We would like to invite you for an interview.
-
-Interview Details:
-• Position: {{position}}
-• Date: {{interviewDate}}
-• Time: {{interviewTime}}
-${standardClosing}`
+                    content: standardBody
                 },
                 {
                     position: 'Frontend Engineer',
                     templateName: 'Frontend Engineer Interview Invitation',
                     subject: 'Interview Invitation: Frontend Engineer Role',
                     description: 'Interview schedule for frontend engineers',
-                    content: `Dear {{candidateName}},
-
-Thank you for your interest in the Frontend Engineer role. We are pleased to invite you for an interview.
-
-Interview Details:
-• Position: {{position}}
-• Date: {{interviewDate}}
-• Time: {{interviewTime}}
-${standardClosing}`
+                    content: standardBody
                 }
             ]);
             console.log("Default email templates seeded successfully");
         } else {
-            // Update any existing default templates that still use the old venue/signature
+            // Update existing templates to match the standard Sathlokhar Synergys interview format
             const existingTemplates = await EmailTemplate.findAll();
             for (const tmpl of existingTemplates) {
                 const body = tmpl.content || '';
-                if (!body.includes('FUNCTIONAL OFFICE, 5171, 9th St')) {
-                    const updated = body
-                        .replace(/•\s*(?:Venue|Location):[^\n]*[\s\S]*$/i, standardClosing)
-                        .replace(/\n\n(?:Please confirm your attendance|We look forward to meeting you|Best regards,|Warm regards,)[\s\S]*$/i, `\n${standardClosing}`);
-                    if (updated !== body) {
-                        await tmpl.update({ content: updated });
-                    }
+                const needsFormatUpdate =
+                    body.includes('Sathlokhar Synergies') ||
+                    /^Dear\s+\{\{candidateName\}\}/i.test(body.trim()) ||
+                    !body.includes('FUNCTIONAL OFFICE, 5171, 9th St');
+                if (needsFormatUpdate) {
+                    const updatedSubject = (tmpl.subject || '').replace(/Sathlokhar Synergies/gi, 'Sathlokhar Synergys');
+                    await tmpl.update({
+                        subject: updatedSubject,
+                        content: standardBody
+                    });
                 }
             }
         }

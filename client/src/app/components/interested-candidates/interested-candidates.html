@@ -149,6 +149,16 @@
         <section class="filter-panel-card">
           <div class="filter-panel-grid">
             <div class="filter-panel-field">
+              <label for="interestedFromDate"><i class="bi bi-calendar-range"></i> From Date</label>
+              <input id="interestedFromDate" type="date" class="form-control" [(ngModel)]="draftStartDate" />
+            </div>
+
+            <div class="filter-panel-field">
+              <label for="interestedToDate"><i class="bi bi-calendar-range"></i> To Date</label>
+              <input id="interestedToDate" type="date" class="form-control" [(ngModel)]="draftEndDate" />
+            </div>
+
+            <div class="filter-panel-field">
               <label for="interestedRole"><i class="bi bi-briefcase"></i> Role</label>
               <select id="interestedRole" class="form-select control-select" [(ngModel)]="draftRoleFilter">
                 <option value="ALL">All Roles</option>

@@ -125,9 +125,7 @@ export class TemplateListComponent implements OnInit {
       templateName: '',
       subject: '',
       description: '',
-      content: `Dear {{candidateName}},
-
-Thank you for applying for the {{position}} role at Sathlokhar Synergies E&C Global Limited. We reviewed your profile and are pleased to invite you for an interview.
+      content: `Thank you for showing interest in the {{position}} role at Sathlokhar Synergys E&C Global Limited. We reviewed your profile and are pleased to invite you for an interview.
 
 Interview Details:
 • Position: {{position}}
@@ -142,7 +140,7 @@ If you have any questions or require rescheduling, kindly reply to this email.
 Best regards,
 HR & Recruitment Team
 Dinesh Kumar - 7401415749
-Sathlokhar Synergies  E&C Global Limited`,
+Sathlokhar Synergys  E&C Global Limited`,
       imageUrl: ''
     });
     this.showFormModal = true;
