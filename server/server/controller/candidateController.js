@@ -10,12 +10,6 @@ const createCandidate = async (req, res, next) => {
                 message: "Candidate name is required"
             });
         }
-        else if (!req.body.email || !req.body.email.trim()) {
-            return res.status(400).json({
-                success: false,
-                message: "Candidate email is required"
-            });
-        }
         else if (!req.body.phone || !req.body.phone.trim()) {
             return res.status(400).json({
                 success: false,
@@ -23,6 +17,9 @@ const createCandidate = async (req, res, next) => {
             });
         }
         const createData = { ...req.body };
+        createData.email = createData.email && String(createData.email).trim()
+            ? String(createData.email).trim()
+            : null;
         if (createData.createdAt) {
             const parsed = new Date(createData.createdAt);
             if (!isNaN(parsed.getTime())) {
@@ -73,6 +70,7 @@ const getAllCandidates = async(req,res,next)=>{
                 {fullName:{[Op.like]: `%${search}%`}},
                 {email:{[Op.like]: `%${search}%`}},
                 {phone:{[Op.like]: `%${search}%`}},
+                {location:{[Op.like]: `%${search}%`}},
                 {skills:{[Op.like]: `%${search}%`}},
                 {jobPosition:{[Op.like]: `%${search}%`}},
                 {source:{[Op.like]: `%${search}%`}}
@@ -148,6 +146,11 @@ const updateCandidate = async(req,res,next)=>{
 
         const updateData = { ...req.body };
         delete updateData.createdAt;
+        if (Object.prototype.hasOwnProperty.call(updateData, 'email')) {
+            updateData.email = updateData.email && String(updateData.email).trim()
+                ? String(updateData.email).trim()
+                : null;
+        }
 
         await candidate.update(updateData);
 

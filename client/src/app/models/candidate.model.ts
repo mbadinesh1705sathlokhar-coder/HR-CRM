@@ -3,8 +3,10 @@ export type CandidateStatus = 'Applied' | 'Screening' | 'Interview' | 'Selected'
 export interface Candidate {
   id?: number;
   fullName: string;
-  email: string;
+  email?: string | null;
   phone: string;
+  location?: string | null;
+  expectedSalary?: string | null;
   skills: string;
   experience: number;
   qualification?: string | null;

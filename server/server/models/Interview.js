@@ -17,7 +17,7 @@ const Interview = db.define('Interview', {
     },
     candidateEmail: {
         type: DataTypes.STRING,
-        allowNull: false
+        allowNull: true
     },
     position: {
         type: DataTypes.STRING,

@@ -13,13 +13,21 @@ const Candidate = db.define('Candidate', {
     },
     email: {
         type: DataTypes.STRING,
-        allowNull: false,
+        allowNull: true,
         unique: true,
     },
     phone: {
         type: DataTypes.STRING,
         allowNull: false,
         unique: true,
+    },
+    location: {
+        type: DataTypes.STRING,
+        allowNull: true,
+    },
+    expectedSalary: {
+        type: DataTypes.STRING,
+        allowNull: true,
     },
     skills:{
         type: DataTypes.TEXT,

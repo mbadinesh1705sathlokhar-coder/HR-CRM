@@ -51,10 +51,10 @@ const scheduleInterview = async (req, res) => {
             notes
         } = req.body;
 
-        if (!candidateName || !candidateEmail || !interviewDate || !interviewTime) {
+        if (!candidateName || !interviewDate || !interviewTime) {
             return res.status(400).json({
                 success: false,
-                message: 'Candidate Name, Email, Date and Time are required'
+                message: 'Candidate Name, Date and Time are required'
             });
         }
 
@@ -75,7 +75,7 @@ const scheduleInterview = async (req, res) => {
         const newInterview = await Interview.create({
             candidateId: candidateId || null,
             candidateName: candidateName.trim(),
-            candidateEmail: candidateEmail.trim(),
+            candidateEmail: candidateEmail && String(candidateEmail).trim() ? String(candidateEmail).trim() : null,
             position: position ? position.trim() : 'Candidate',
             platform: platform || 'Microsoft Teams',
             meetingLink: generatedLink,

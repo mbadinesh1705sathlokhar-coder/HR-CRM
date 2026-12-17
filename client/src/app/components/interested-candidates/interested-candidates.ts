@@ -514,6 +514,8 @@ export class InterestedCandidatesComponent implements OnInit {
             c.jobPosition ? `Role: ${c.jobPosition}` : '',
             c.source ? `Source: ${c.source}` : '',
             c.phone ? `Phone: ${c.phone}` : '',
+            c.location ? `Location: ${c.location}` : '',
+            c.expectedSalary ? `Expected Salary: ${c.expectedSalary}` : '',
             c.email ? `Email: ${c.email}` : '',
             c.experience !== undefined && c.experience !== null ? `Exp: ${c.experience} yrs` : '',
             c.status ? `Status: ${c.status}` : '',
@@ -660,7 +662,7 @@ export class InterestedCandidatesComponent implements OnInit {
               <td><strong>${c.fullName}</strong></td>
               <td>${c.jobPosition || '—'}</td>
               <td>${c.source || '—'}</td>
-              <td>${c.email}<br><span style="color:#64748b; font-size:11px;">${c.phone}</span></td>
+              <td>${c.email || '—'}<br><span style="color:#64748b; font-size:11px;">${c.phone}</span></td>
               <td style="text-align: center;">${c.experience} yr(s)</td>
               <td>${c.qualification || '—'}</td>
               <td style="font-size: 11px; max-width: 180px;">${c.skills || '—'}</td>

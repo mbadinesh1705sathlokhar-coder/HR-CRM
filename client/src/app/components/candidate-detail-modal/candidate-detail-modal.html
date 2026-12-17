@@ -93,18 +93,24 @@
           </div>
           <div class="info-body">
             <span class="info-label">Email Address</span>
-            @if (candidate.status === 'Interview') {
-              <button type="button" class="email-trigger-btn" (click)="sendEmail.emit(candidate)" title="Send Email with Template">
-                <span>{{ candidate.email }}</span>
-                <span class="badge-send"><i class="bi bi-send-fill"></i> Send Email</span>
-              </button>
+            @if (candidate.email) {
+              @if (candidate.status === 'Interview') {
+                <button type="button" class="email-trigger-btn" (click)="sendEmail.emit(candidate)" title="Send Email with Template">
+                  <span>{{ candidate.email }}</span>
+                  <span class="badge-send"><i class="bi bi-send-fill"></i> Send Email</span>
+                </button>
+              } @else {
+                <span class="info-value">{{ candidate.email }}</span>
+              }
             } @else {
-              <span class="info-value">{{ candidate.email }}</span>
+              <span class="info-value text-muted">Not provided</span>
             }
           </div>
-          <button type="button" class="btn-copy" (click)="copyToClipboard(candidate.email, 'Email')" title="Copy email">
-            <i class="bi bi-clipboard"></i>
-          </button>
+          @if (candidate.email) {
+            <button type="button" class="btn-copy" (click)="copyToClipboard(candidate.email, 'Email')" title="Copy email">
+              <i class="bi bi-clipboard"></i>
+            </button>
+          }
         </div>
 
         <div class="info-card">
@@ -119,6 +125,30 @@
             <i class="bi bi-clipboard"></i>
           </button>
         </div>
+
+        @if (candidate.location) {
+          <div class="info-card">
+            <div class="info-icon text-blue">
+              <i class="bi bi-geo-alt"></i>
+            </div>
+            <div class="info-body">
+              <span class="info-label">Location</span>
+              <span class="info-value">{{ candidate.location }}</span>
+            </div>
+          </div>
+        }
+
+        @if (candidate.expectedSalary) {
+          <div class="info-card">
+            <div class="info-icon text-emerald">
+              <i class="bi bi-currency-rupee"></i>
+            </div>
+            <div class="info-body">
+              <span class="info-label">Expected Salary</span>
+              <span class="info-value">{{ candidate.expectedSalary }}</span>
+            </div>
+          </div>
+        }
       </div>
 
       <!-- Skills Section -->

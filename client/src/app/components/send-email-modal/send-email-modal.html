@@ -36,7 +36,9 @@
             <span class="badge badge-position">{{ candidate.jobPosition }}</span>
           </div>
           <span class="recipient-email">
+            @if (candidate.email) {
             <i class="bi bi-envelope"></i> {{ candidate.email }}
+          }
           </span>
         </div>
       </div>

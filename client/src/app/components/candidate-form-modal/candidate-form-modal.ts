@@ -90,8 +90,10 @@ export class CandidateFormModalComponent implements OnInit {
 
     this.form = this.fb.group({
       fullName: [this.candidate?.fullName || '', [Validators.required, Validators.minLength(2)]],
-      email: [this.candidate?.email || '', [Validators.required, Validators.email]],
+      email: [this.candidate?.email || '', [Validators.email]],
       phone: [this.candidate?.phone || '', [Validators.required, Validators.pattern(/^[0-9+() -]{7,20}$/)]],
+      location: [this.candidate?.location || ''],
+      expectedSalary: [this.candidate?.expectedSalary || ''],
       jobPosition: [defaultPosition, [Validators.required]],
       source: [this.candidate?.source || ''],
       experience: [this.candidate?.experience ?? 0, [Validators.required, Validators.min(0), Validators.max(50)]],
@@ -119,8 +121,10 @@ export class CandidateFormModalComponent implements OnInit {
 
     const payload: Partial<Candidate> = {
       fullName: formVal.fullName.trim(),
-      email: formVal.email.trim(),
+      email: formVal.email?.trim() || null,
       phone: formVal.phone.trim(),
+      location: formVal.location?.trim() || null,
+      expectedSalary: formVal.expectedSalary?.trim() || null,
       jobPosition: formVal.jobPosition.trim(),
       source: formVal.source?.trim() || null,
       experience: Number(formVal.experience),

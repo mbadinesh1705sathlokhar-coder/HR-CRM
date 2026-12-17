@@ -63,6 +63,35 @@ const startServer = async () => {
             });
             console.log("Added 'source' column to candidates");
         }
+        if (!candidateCols.location) {
+            await sequelize.getQueryInterface().addColumn('candidates', 'location', {
+                type: require('sequelize').DataTypes.STRING,
+                allowNull: true
+            });
+            console.log("Added 'location' column to candidates");
+        }
+        if (!candidateCols.expectedSalary) {
+            await sequelize.getQueryInterface().addColumn('candidates', 'expectedSalary', {
+                type: require('sequelize').DataTypes.STRING,
+                allowNull: true
+            });
+            console.log("Added 'expectedSalary' column to candidates");
+        }
+        if (candidateCols.email && candidateCols.email.allowNull === false) {
+            await sequelize.getQueryInterface().changeColumn('candidates', 'email', {
+                type: require('sequelize').DataTypes.STRING,
+                allowNull: true
+            });
+            console.log("Updated 'email' column on candidates to allow NULL");
+        }
+        const interviewCols = await sequelize.getQueryInterface().describeTable('interviews');
+        if (interviewCols.candidateEmail && interviewCols.candidateEmail.allowNull === false) {
+            await sequelize.getQueryInterface().changeColumn('interviews', 'candidateEmail', {
+                type: require('sequelize').DataTypes.STRING,
+                allowNull: true
+            });
+            console.log("Updated 'candidateEmail' column on interviews to allow NULL");
+        }
         // Add 'voiceCommand' column to existing todos table if missing
         const todoCols = await sequelize.getQueryInterface().describeTable('todos');
         if (!todoCols.voiceCommand) {

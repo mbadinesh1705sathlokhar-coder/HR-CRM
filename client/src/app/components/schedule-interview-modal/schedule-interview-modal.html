@@ -26,7 +26,9 @@
               <span class="role-badge">{{ candidate.jobPosition }}</span>
             </div>
             <div class="candidate-tag-contact">
-              <span><i class="bi bi-envelope"></i> {{ candidate.email }}</span>
+              @if (candidate.email) {
+            <span><i class="bi bi-envelope"></i> {{ candidate.email }}</span>
+          }
               <span><i class="bi bi-telephone"></i> {{ candidate.phone }}</span>
             </div>
           </div>

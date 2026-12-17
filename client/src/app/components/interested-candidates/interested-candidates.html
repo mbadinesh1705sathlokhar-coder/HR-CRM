@@ -315,9 +315,11 @@
                     <!-- Contact -->
                     <td (click)="$event.stopPropagation()">
                       <div class="contact-stack">
-                        <button type="button" class="contact-link" (click)="openEmailModal(c)" title="Send Email">
-                          <i class="bi bi-envelope"></i> {{ c.email }}
-                        </button>
+                        @if (c.email) {
+                          <button type="button" class="contact-link" (click)="openEmailModal(c)" title="Send Email">
+                            <i class="bi bi-envelope"></i> {{ c.email }}
+                          </button>
+                        }
                         <div class="phone-row">
                           @if (c.phone) {
                             <a

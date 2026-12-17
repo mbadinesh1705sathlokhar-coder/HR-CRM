@@ -49,7 +49,7 @@ export class ScheduleInterviewModalComponent implements OnInit {
     const payload: Partial<Interview> = {
       candidateId: this.candidate.id,
       candidateName: this.candidate.fullName,
-      candidateEmail: this.candidate.email,
+      candidateEmail: this.candidate.email || '',
       position: this.candidate.jobPosition,
       platform: 'In-Person',
       meetingLink: undefined,
