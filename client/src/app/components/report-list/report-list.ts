@@ -5,6 +5,7 @@ import { SidebarComponent } from '../sidebar/sidebar';
 import { ToastContainerComponent } from '../toast-container/toast-container';
 import { ReportService } from '../../services/report.service';
 import { ToastService } from '../../services/toast.service';
+import { AuthService } from '../../services/auth.service';
 import { MasterListService } from '../../services/master-list.service';
 import { Report, ReportNote } from '../../models/report.model';
 
@@ -20,6 +21,7 @@ export class ReportListComponent implements OnInit {
   private readonly toast = inject(ToastService);
   private readonly cdr = inject(ChangeDetectorRef);
   readonly masterList = inject(MasterListService);
+  readonly auth = inject(AuthService);
 
   // Dropdown options for edit; keeps the row's current (possibly legacy) value selectable
   descriptionOptions(current: string): string[] {
@@ -86,6 +88,10 @@ export class ReportListComponent implements OnInit {
   }
 
   addReport(): void {
+    if (!this.auth.can('report', 'add')) {
+      this.toast.warning('You do not have permission to add reports.');
+      return;
+    }
     if (!this.isValid(this.newDescription, this.newCount)) return;
     this.reportService.createReport({
       description: this.newDescription.trim(),
@@ -102,6 +108,10 @@ export class ReportListComponent implements OnInit {
   }
 
   startEdit(r: Report): void {
+    if (!this.auth.can('report', 'edit')) {
+      this.toast.warning('You do not have permission to edit reports.');
+      return;
+    }
     this.editingId = r.id ?? null;
     this.editDescription = r.description;
     this.editCount = r.count;
@@ -129,6 +139,10 @@ export class ReportListComponent implements OnInit {
   }
 
   deleteReport(r: Report): void {
+    if (!this.auth.can('report', 'edit')) {
+      this.toast.warning('You do not have permission to delete reports.');
+      return;
+    }
     if (!r.id) return;
     if (!confirm(`Delete "${r.description}"?`)) return;
     this.reportService.deleteReport(r.id).subscribe({
@@ -152,6 +166,10 @@ export class ReportListComponent implements OnInit {
   }
 
   addNote(): void {
+    if (!this.auth.can('report', 'add')) {
+      this.toast.warning('You do not have permission to add report notes.');
+      return;
+    }
     const text = this.newNote.trim();
     if (!text) {
       this.toast.error('Note is required.');
@@ -168,6 +186,10 @@ export class ReportListComponent implements OnInit {
   }
 
   startEditNote(n: ReportNote): void {
+    if (!this.auth.can('report', 'edit')) {
+      this.toast.warning('You do not have permission to edit report notes.');
+      return;
+    }
     this.editingNoteId = n.id ?? null;
     this.editNoteText = n.note;
   }
@@ -195,6 +217,10 @@ export class ReportListComponent implements OnInit {
   }
 
   deleteNote(n: ReportNote): void {
+    if (!this.auth.can('report', 'edit')) {
+      this.toast.warning('You do not have permission to delete report notes.');
+      return;
+    }
     if (!n.id) return;
     if (!confirm('Delete this note?')) return;
     this.reportService.deleteNote(n.id).subscribe({

@@ -3,6 +3,232 @@
   top: 14px;
   right: 18px;
   z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.bell-anchor,
+.profile-anchor {
+  position: relative;
+}
+
+.profile-trigger-btn {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--border-light);
+  background: var(--primary-gradient);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.88rem;
+  font-weight: 800;
+  cursor: pointer;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  transition: var(--transition-fast);
+}
+
+.profile-trigger-btn:hover {
+  border-color: var(--primary-500);
+  transform: scale(1.04);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+}
+
+.profile-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.profile-avatar-initials {
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+
+.profile-dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 270px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xl);
+  overflow: hidden;
+  animation: dropIn 0.18s ease-out;
+}
+
+.profile-dropdown-header {
+  padding: 1rem;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-light);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.profile-preview-circle {
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--primary-gradient);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 0.95rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 2px solid var(--bg-card);
+  box-shadow: var(--shadow-xs);
+  cursor: default;
+}
+
+.profile-preview-circle.clickable {
+  cursor: pointer;
+  transition: var(--transition-fast);
+}
+
+.profile-preview-circle.clickable:hover {
+  transform: scale(1.06);
+  border-color: var(--primary-500);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+}
+
+.photo-preview-dialog {
+  max-width: 440px;
+}
+
+.photo-preview-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 1.5rem;
+}
+
+.photo-preview-full {
+  width: 100%;
+  max-width: 360px;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: var(--radius-lg);
+  border: 2px solid var(--border-light);
+  box-shadow: var(--shadow-lg);
+}
+
+.photo-preview-caption {
+  text-align: center;
+}
+
+.photo-preview-caption .name {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.photo-preview-caption .role {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.profile-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.profile-name {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.profile-role {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--primary-600);
+}
+
+.profile-email {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 0.1rem;
+}
+
+.profile-dropdown-actions {
+  padding: 0.45rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.profile-menu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.58rem 0.75rem;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-main);
+  font-family: var(--font-family);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: var(--transition-fast);
+}
+
+.profile-menu-item:hover:not(:disabled) {
+  background: var(--bg-surface-hover);
+  color: var(--primary-600);
+}
+
+.profile-menu-item:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.profile-menu-item i {
+  font-size: 0.95rem;
+  color: var(--text-muted);
+}
+
+.profile-menu-item:hover:not(:disabled) i {
+  color: var(--primary-600);
+}
+
+.profile-menu-item.danger {
+  color: #dc2626;
+}
+
+.profile-menu-item.danger i {
+  color: #dc2626;
+}
+
+.profile-menu-item.danger:hover {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.profile-menu-divider {
+  height: 1px;
+  background: var(--border-light);
+  margin: 0.3rem 0.25rem;
 }
 
 .bell-trigger-btn {

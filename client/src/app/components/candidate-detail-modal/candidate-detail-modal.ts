@@ -6,6 +6,7 @@ import { CandidateService } from '../../services/candidate.service';
 import { ToastService } from '../../services/toast.service';
 
 import { MasterListService } from '../../services/master-list.service';
+import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-candidate-detail-modal',
@@ -17,6 +18,7 @@ import { MasterListService } from '../../services/master-list.service';
 export class CandidateDetailModalComponent {
   private readonly candidateService = inject(CandidateService);
   readonly masterList = inject(MasterListService);
+  readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
 
   @Input({ required: true }) candidate!: Candidate;

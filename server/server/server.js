@@ -10,10 +10,13 @@ const errorMiddleware = require("./middleware/errorMiddleware");
 const candidateRoutes = require("./routes/candidateRoutes");
 const templateRoutes = require("./routes/templateRoutes");
 const interviewRoutes = require("./routes/interviewRoutes");
-const whatsappRoutes = require("./routes/whatsappRoutes");
 const reportRoutes = require("./routes/reportRoutes");
 const todoRoutes = require("./routes/todoRoutes");
-require("./models/WhatsAppMessage");
+const authRoutes = require("./routes/authRoutes");
+const employeeRoutes = require("./routes/employeeRoutes");
+const Employee = require("./models/Employee");
+const { ADMIN_USERNAME, buildFullAccess, hashPassword } = require("./utils/auth");
+const { requireAuth } = require("./middleware/authMiddleware");
 require("./models/Todo");
 
 const app = express();
@@ -22,10 +25,12 @@ app.use(cors());
 app.use(express.json({ limit: '15mb' }));
 app.use(express.urlencoded({ extended: true, limit: '15mb' }));
 
+app.use(authRoutes);
+app.use(employeeRoutes);
+app.use(requireAuth);
 app.use(candidateRoutes);
 app.use(templateRoutes);
 app.use(interviewRoutes);
-app.use(whatsappRoutes);
 app.use(reportRoutes);
 app.use(todoRoutes);
 
@@ -77,6 +82,13 @@ const startServer = async () => {
             });
             console.log("Added 'expectedSalary' column to candidates");
         }
+        if (!candidateCols.age) {
+            await sequelize.getQueryInterface().addColumn('candidates', 'age', {
+                type: require('sequelize').DataTypes.INTEGER,
+                allowNull: true
+            });
+            console.log("Added 'age' column to candidates");
+        }
         if (candidateCols.email && candidateCols.email.allowNull === false) {
             await sequelize.getQueryInterface().changeColumn('candidates', 'email', {
                 type: require('sequelize').DataTypes.STRING,
@@ -117,6 +129,44 @@ const startServer = async () => {
             console.log("Added 'alarmMode' column to todos");
         }
         console.log("Database synchronized successfully");
+
+        // Ensure ownership columns (createdById, createdByName) exist before querying models
+        const { DataTypes } = require('sequelize');
+        const qi = sequelize.getQueryInterface();
+        const ownedTables = ['candidates', 'interviews', 'email_templates', 'reports', 'report_notes', 'todos', 'employees'];
+        for (const table of ownedTables) {
+            const cols = await qi.describeTable(table);
+            if (!cols.createdById) {
+                await qi.addColumn(table, 'createdById', { type: DataTypes.INTEGER, allowNull: true });
+                console.log(`Added 'createdById' column to ${table}`);
+            }
+            if (!cols.createdByName) {
+                await qi.addColumn(table, 'createdByName', { type: DataTypes.STRING, allowNull: true });
+                console.log(`Added 'createdByName' column to ${table}`);
+            }
+        }
+        const empCols = await qi.describeTable('employees');
+        if (!empCols.profilePicture) {
+            await qi.addColumn('employees', 'profilePicture', { type: DataTypes.TEXT('long'), allowNull: true });
+            console.log("Added 'profilePicture' column to employees");
+        }
+
+        // Seed default admin account if missing
+        let adminUser = await Employee.findOne({ where: { username: ADMIN_USERNAME } });
+        if (!adminUser) {
+            adminUser = await Employee.create({
+                name: 'Dinesh Kumar',
+                role: 'Admin',
+                responsibility: 'HR & Administration',
+                username: ADMIN_USERNAME,
+                password: hashPassword('Pass123'),
+                email: ADMIN_USERNAME,
+                priorExperience: 0,
+                isAdmin: true,
+                access: buildFullAccess()
+            });
+            console.log(`Default admin account seeded (${ADMIN_USERNAME})`);
+        }
 
         // Seed default templates if table is empty
         const standardClosing = `• Venue: FUNCTIONAL OFFICE, 5171, 9th St, near Anitha Hospital, Srinivasa Nagar, Ram Nagar, Madipakkam, Chennai, Tamil Nadu 600091
@@ -188,6 +238,14 @@ ${standardClosing}`;
                     });
                 }
             }
+        }
+
+        // Backfill any unowned legacy or newly seeded rows to primary admin
+        for (const table of ownedTables) {
+            await sequelize.query(
+                `UPDATE \`${table}\` SET createdById = :adminId, createdByName = :adminName WHERE createdById IS NULL`,
+                { replacements: { adminId: adminUser.id, adminName: adminUser.name } }
+            );
         }
 
         app.listen(process.env.PORT, () => {

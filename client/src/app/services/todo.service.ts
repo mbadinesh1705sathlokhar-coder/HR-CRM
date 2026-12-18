@@ -180,6 +180,11 @@ export class TodoService {
   }
 
   refreshTodos(): void {
+    try {
+      if (!localStorage.getItem('sathlokhar_auth_token')) return;
+    } catch {
+      return;
+    }
     this.http.get<TodoListResponse>(this.baseUrl).subscribe({
       next: (res) => {
         this.todos.set(res.data || []);

@@ -16,22 +16,60 @@
     <form [formGroup]="form" (ngSubmit)="onSubmit()" class="modal-form">
       <div class="modal-body">
         
-        <!-- Full Name -->
+        <!-- Added By (Non-editable Employee Name) -->
         <div class="form-group">
-          <label class="form-label" for="fullName">
-            Full Name <span class="required">*</span>
+          <label class="form-label" for="addedByEmployee">
+            <i class="bi bi-lock-fill text-muted"></i> Added By (Employee)
           </label>
           <input
-            id="fullName"
+            id="addedByEmployee"
             type="text"
             class="form-control"
-            [class.is-invalid]="form.get('fullName')?.touched && form.get('fullName')?.invalid"
-            placeholder="e.g. Sarah Jenkins"
-            formControlName="fullName"
+            [value]="addedByDisplayName"
+            readonly
+            disabled
+            style="opacity: 0.85; cursor: not-allowed;"
           />
-          @if (form.get('fullName')?.touched && form.get('fullName')?.hasError('required')) {
-            <div class="invalid-feedback">Full name is required.</div>
-          }
+          <div class="form-hint">Automatically recorded from the signed-in employee and cannot be edited.</div>
+        </div>
+
+        <!-- Full Name & Age -->
+        <div class="grid-2" style="grid-template-columns: 3fr 1fr;">
+          <div class="form-group">
+            <label class="form-label" for="fullName">
+              Full Name <span class="required">*</span>
+            </label>
+            <input
+              id="fullName"
+              type="text"
+              class="form-control"
+              [class.is-invalid]="form.get('fullName')?.touched && form.get('fullName')?.invalid"
+              placeholder="e.g. Sarah Jenkins"
+              formControlName="fullName"
+            />
+            @if (form.get('fullName')?.touched && form.get('fullName')?.hasError('required')) {
+              <div class="invalid-feedback">Full name is required.</div>
+            }
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="age">
+              Age <span class="text-muted">(Opt.)</span>
+            </label>
+            <input
+              id="age"
+              type="number"
+              min="16"
+              max="100"
+              class="form-control"
+              [class.is-invalid]="form.get('age')?.touched && form.get('age')?.invalid"
+              placeholder="e.g. 26"
+              formControlName="age"
+            />
+            @if (form.get('age')?.touched && (form.get('age')?.hasError('min') || form.get('age')?.hasError('max'))) {
+              <div class="invalid-feedback">16–100 yrs</div>
+            }
+          </div>
         </div>
 
         <!-- Email & Phone Grid -->
@@ -107,7 +145,7 @@
               class="form-select"
               [class.is-invalid]="form.get('jobPosition')?.touched && form.get('jobPosition')?.invalid"
               formControlName="jobPosition">
-              @for (role of masterList.positions(); track role) {
+              @for (role of positionOptions; track role) {
                 <option [value]="role">{{ role }}</option>
               }
             </select>
@@ -197,21 +235,71 @@
           </div>
         </div>
 
-        <!-- Skills (Quick add chips removed per requirement) -->
+        <!-- Role-Based Skills Multi-Select Dropdown -->
         <div class="form-group">
-          <label class="form-label" for="skills">
-            Skills (Comma-separated) <span class="required">*</span>
+          <label class="form-label" for="skillsDropdownBtn">
+            Skills ({{ currentRole || 'Select Role' }}) <span class="required">*</span>
           </label>
-          <textarea
-            id="skills"
-            rows="3"
-            class="form-control"
-            [class.is-invalid]="form.get('skills')?.touched && form.get('skills')?.invalid"
-            placeholder="e.g. Angular, TypeScript, HTML/CSS, RxJS, REST API"
-            formControlName="skills">
-          </textarea>
+          <div class="skills-dropdown-wrap">
+            <button
+              id="skillsDropdownBtn"
+              type="button"
+              class="form-select skills-dropdown-trigger"
+              [class.is-invalid]="form.get('skills')?.touched && form.get('skills')?.invalid"
+              (click)="toggleSkillsDropdown()">
+              @if (selectedSkills.length === 0) {
+                <span class="placeholder-text">Select skills for {{ currentRole || 'this role' }}...</span>
+              } @else {
+                <span>{{ selectedSkills.length }} {{ selectedSkills.length === 1 ? 'skill' : 'skills' }} selected</span>
+              }
+            </button>
+
+            @if (showSkillsDropdown) {
+              <div class="skills-dropdown-menu">
+                <div class="skills-dropdown-list">
+                  @for (skill of availableRoleSkills; track skill) {
+                    <label class="skill-option-row">
+                      <input
+                        type="checkbox"
+                        [checked]="isSkillSelected(skill)"
+                        (change)="toggleSkill(skill)"
+                      />
+                      <span>{{ skill }}</span>
+                    </label>
+                  }
+                </div>
+                <div class="skills-custom-add">
+                  <input
+                    type="text"
+                    class="form-control form-control-sm"
+                    placeholder="Add custom skill..."
+                    [(ngModel)]="customSkillInput"
+                    [ngModelOptions]="{ standalone: true }"
+                    (keydown.enter)="$event.preventDefault(); addCustomSkill()"
+                  />
+                  <button type="button" class="btn btn-sm btn-primary" (click)="addCustomSkill()">Add</button>
+                  <button type="button" class="btn btn-sm btn-secondary" (click)="showSkillsDropdown = false">Done</button>
+                </div>
+              </div>
+            }
+          </div>
+
+          @if (selectedSkills.length > 0) {
+            <div class="selected-skills-chips">
+              @for (skill of selectedSkills; track skill) {
+                <span class="selected-skill-chip">
+                  {{ skill }}
+                  <button type="button" class="chip-remove-btn" (click)="removeSkill(skill, $event)" aria-label="Remove skill">×</button>
+                </span>
+              }
+            </div>
+          }
+
+          @if (!hasRoleSpecificSkills && currentRole) {
+            <div class="form-hint">Showing general skills — you can customize skills for <strong>{{ currentRole }}</strong> under Add List &rarr; Skills.</div>
+          }
           @if (form.get('skills')?.touched && form.get('skills')?.hasError('required')) {
-            <div class="invalid-feedback">At least one skill is required.</div>
+            <div class="invalid-feedback" style="display: block;">At least one skill is required.</div>
           }
         </div>
 

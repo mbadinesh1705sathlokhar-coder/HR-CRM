@@ -1,19 +1,20 @@
-<!-- Global Top-Right Bell -->
+<!-- Global Top-Right Bell & Profile Avatar -->
 <div class="global-bell-wrap">
-  <button
-    type="button"
-    class="bell-trigger-btn"
-    [class.has-due]="todoService.hasDueAlarm()"
-    (click)="toggleDropdown($event)"
-    aria-label="To-Do Notifications"
-    title="To-Do Alarm Notifications">
-    <i class="bi" [ngClass]="todoService.hasDueAlarm() ? 'bi-bell-fill bell-ring-icon' : 'bi-bell'"></i>
-    @if (todoService.bellCount() > 0) {
-      <span class="bell-badge" [class.due]="todoService.hasDueAlarm()">
-        {{ todoService.bellCount() > 99 ? '99+' : todoService.bellCount() }}
-      </span>
-    }
-  </button>
+  <div class="bell-anchor">
+    <button
+      type="button"
+      class="bell-trigger-btn"
+      [class.has-due]="todoService.hasDueAlarm()"
+      (click)="toggleDropdown($event)"
+      aria-label="To-Do Notifications"
+      title="To-Do Alarm Notifications">
+      <i class="bi" [ngClass]="todoService.hasDueAlarm() ? 'bi-bell-fill bell-ring-icon' : 'bi-bell'"></i>
+      @if (todoService.bellCount() > 0) {
+        <span class="bell-badge" [class.due]="todoService.hasDueAlarm()">
+          {{ todoService.bellCount() > 99 ? '99+' : todoService.bellCount() }}
+        </span>
+      }
+    </button>
 
   @if (isOpen()) {
     <div class="bell-dropdown" (click)="$event.stopPropagation()">
@@ -115,7 +116,115 @@
       </div>
     </div>
   }
+  </div>
+
+  <!-- Profile Avatar & Account Menu -->
+  <div class="profile-anchor">
+    <input
+      #profilePhotoInput
+      type="file"
+      accept="image/png,image/jpeg,image/webp,image/gif"
+      style="display: none;"
+      (change)="onProfilePhotoSelected($event)"
+    />
+    <button
+      type="button"
+      class="profile-trigger-btn"
+      (click)="toggleProfileDropdown($event)"
+      [title]="auth.user()?.name || 'Account'"
+      aria-label="Account & Profile">
+      @if (auth.user()?.profilePicture) {
+        <img [src]="auth.user()?.profilePicture" alt="Profile" class="profile-avatar-img" />
+      } @else {
+        <span class="profile-avatar-initials">{{ userInitials }}</span>
+      }
+    </button>
+
+    @if (isProfileOpen()) {
+      <div class="profile-dropdown" (click)="$event.stopPropagation()">
+        <div class="profile-dropdown-header">
+          <button
+            type="button"
+            class="profile-preview-circle"
+            [class.clickable]="!!auth.user()?.profilePicture"
+            (click)="openPhotoPreview()"
+            [title]="auth.user()?.profilePicture ? 'Click to view full picture' : (auth.user()?.name || '')">
+            @if (auth.user()?.profilePicture) {
+              <img [src]="auth.user()?.profilePicture" alt="Profile" class="profile-avatar-img" />
+            } @else {
+              <span>{{ userInitials }}</span>
+            }
+          </button>
+          <div class="profile-info">
+            <div class="profile-name">{{ auth.user()?.name || 'User' }}</div>
+            <div class="profile-role">{{ auth.user()?.role || (auth.isAdmin() ? 'Admin' : 'Employee') }}</div>
+            <div class="profile-email" [title]="auth.user()?.username || ''">{{ auth.user()?.username }}</div>
+          </div>
+        </div>
+
+        <div class="profile-dropdown-actions">
+          @if (auth.user()?.profilePicture) {
+            <button type="button" class="profile-menu-item" (click)="openPhotoPreview()">
+              <i class="bi bi-eye-fill"></i>
+              <span>View Profile Picture</span>
+            </button>
+          }
+
+          <button
+            type="button"
+            class="profile-menu-item"
+            (click)="profilePhotoInput.click()"
+            [disabled]="isSavingPhoto()">
+            <i class="bi bi-camera-fill"></i>
+            <span>{{ isSavingPhoto() ? 'Saving...' : (auth.user()?.profilePicture ? 'Change Profile Picture' : 'Upload Profile Picture') }}</span>
+          </button>
+
+          @if (auth.user()?.profilePicture) {
+            <button
+              type="button"
+              class="profile-menu-item"
+              (click)="removeProfilePhoto()"
+              [disabled]="isSavingPhoto()">
+              <i class="bi bi-trash3"></i>
+              <span>Remove Photo</span>
+            </button>
+          }
+
+          <div class="profile-menu-divider"></div>
+
+          <button type="button" class="profile-menu-item danger" (click)="logout()">
+            <i class="bi bi-box-arrow-right"></i>
+            <span>Sign Out</span>
+          </button>
+        </div>
+      </div>
+    }
+  </div>
 </div>
+
+<!-- Full-Size Profile Picture Preview Modal -->
+@if (isPhotoPreviewOpen() && auth.user()?.profilePicture) {
+  <div class="modal-backdrop" (click)="closePhotoPreview()">
+    <div class="modal-container photo-preview-dialog" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-title">
+          <i class="bi bi-person-circle"></i>
+          <span>Profile Picture</span>
+        </div>
+        <button type="button" class="modal-close-btn" (click)="closePhotoPreview()" aria-label="Close" title="Close">
+          ✕
+        </button>
+      </div>
+      <div class="photo-preview-body">
+        <img [src]="auth.user()?.profilePicture" [alt]="auth.user()?.name || 'Profile Picture'" class="photo-preview-full" />
+        <div class="photo-preview-caption">
+          <div class="name">{{ auth.user()?.name }}</div>
+          <div class="role">{{ auth.user()?.role || (auth.isAdmin() ? 'Admin' : 'Employee') }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+}
 
 <!-- Ringing Alarm Alert Stack (Bottom-Right) -->
 @if (todoService.ringingAlarms().length > 0) {

@@ -1,0 +1,77 @@
+<div class="login-page">
+  <div class="login-card">
+    <div class="login-header">
+      <div class="login-logo">
+        <i class="bi bi-people-fill"></i>
+      </div>
+      <h1 class="login-brand">Sathlokhar <span>HR CRM</span></h1>
+      <p class="login-subtitle">Sign in with your username and password to continue</p>
+    </div>
+
+    <form class="login-form" (ngSubmit)="onSubmit()">
+      @if (errorMessage) {
+        <div class="login-error" role="alert">
+          <i class="bi bi-exclamation-circle-fill"></i>
+          <span>{{ errorMessage }}</span>
+        </div>
+      }
+
+      <div class="form-group">
+        <label class="form-label" for="loginUsername">Username</label>
+        <div class="input-icon-wrap">
+          <i class="bi bi-person-fill input-left-icon"></i>
+          <input
+            id="loginUsername"
+            name="username"
+            type="text"
+            class="form-control input-with-left-icon"
+            placeholder="Enter your username or email"
+            [(ngModel)]="username"
+            autocomplete="username"
+            required
+          />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="loginPassword">Password</label>
+        <div class="input-icon-wrap">
+          <i class="bi bi-lock-fill input-left-icon"></i>
+          <input
+            id="loginPassword"
+            name="password"
+            [type]="showPassword ? 'text' : 'password'"
+            class="form-control input-with-left-icon input-with-right-icon"
+            placeholder="Enter your password"
+            [(ngModel)]="password"
+            autocomplete="current-password"
+            required
+          />
+          <button
+            type="button"
+            class="toggle-pwd-btn"
+            (click)="showPassword = !showPassword"
+            [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'">
+            <i class="bi" [ngClass]="showPassword ? 'bi-eye-slash-fill' : 'bi-eye-fill'"></i>
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary login-submit-btn" [disabled]="isSubmitting">
+        @if (isSubmitting) {
+          <span class="btn-spinner"></span>
+          <span>Signing in...</span>
+        } @else {
+          <i class="bi bi-box-arrow-in-right"></i>
+          <span>Sign In</span>
+        }
+      </button>
+    </form>
+
+    <div class="login-footer">
+      Sathlokhar Synergys E&amp;C Global Limited
+    </div>
+  </div>
+</div>
+
+<app-toast-container></app-toast-container>

@@ -11,6 +11,10 @@ const Candidate = db.define('Candidate', {
         type: DataTypes.STRING,
         allowNull: false   
     },
+    age: {
+        type: DataTypes.INTEGER,
+        allowNull: true,
+    },
     email: {
         type: DataTypes.STRING,
         allowNull: true,
@@ -69,6 +73,14 @@ const Candidate = db.define('Candidate', {
         type: DataTypes.BOOLEAN,
         allowNull: false,
         defaultValue: false,
+    },
+    createdById:{
+        type: DataTypes.INTEGER,
+        allowNull: true,
+    },
+    createdByName:{
+        type: DataTypes.STRING,
+        allowNull: true,
     }
 
 },{tableName: 'candidates', timestamps: true});

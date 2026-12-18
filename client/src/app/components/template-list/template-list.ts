@@ -5,6 +5,7 @@ import { EmailTemplate } from '../../models/template.model';
 import { TemplateService } from '../../services/template.service';
 import { MasterListService } from '../../services/master-list.service';
 import { ToastService } from '../../services/toast.service';
+import { AuthService } from '../../services/auth.service';
 import { SidebarComponent } from '../sidebar/sidebar';
 import { ToastContainerComponent } from '../toast-container/toast-container';
 
@@ -24,6 +25,7 @@ import { ToastContainerComponent } from '../toast-container/toast-container';
 export class TemplateListComponent implements OnInit {
   private readonly templateService = inject(TemplateService);
   readonly masterList = inject(MasterListService);
+  readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly fb = inject(FormBuilder);
@@ -117,6 +119,10 @@ export class TemplateListComponent implements OnInit {
 
   // Open Add Modal
   openAddModal(): void {
+    if (!this.auth.can('templates', 'add')) {
+      this.toast.warning('You do not have permission to add templates.');
+      return;
+    }
     this.editingTemplate = null;
     this.uploadedImageBase64 = null;
     const defaultPos = this.masterList.getPositions()[0] || 'Telecaller';
@@ -149,6 +155,10 @@ Sathlokhar Synergys  E&C Global Limited`,
 
   // Open Edit Modal
   openEditModal(template: EmailTemplate): void {
+    if (!this.auth.can('templates', 'edit')) {
+      this.toast.warning('You do not have permission to edit templates.');
+      return;
+    }
     this.editingTemplate = template;
     this.uploadedImageBase64 = template.imageUrl || null;
 
@@ -291,6 +301,10 @@ Sathlokhar Synergys  E&C Global Limited`,
   }
 
   confirmDelete(template: EmailTemplate): void {
+    if (!this.auth.can('templates', 'edit')) {
+      this.toast.warning('You do not have permission to delete templates.');
+      return;
+    }
     this.templateToDelete = template;
     this.showDeleteModal = true;
     this.cdr.markForCheck();

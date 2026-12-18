@@ -16,6 +16,7 @@ import { Interview } from '../../models/interview.model';
 import { CandidateService } from '../../services/candidate.service';
 import { InterviewService } from '../../services/interview.service';
 import { ToastService } from '../../services/toast.service';
+import { AuthService } from '../../services/auth.service';
 import { MasterListService } from '../../services/master-list.service';
 
 @Component({
@@ -41,6 +42,7 @@ export class InterestedCandidatesComponent implements OnInit {
   private readonly toast = inject(ToastService);
   private readonly cdr = inject(ChangeDetectorRef);
   readonly masterList = inject(MasterListService);
+  readonly auth = inject(AuthService);
 
   candidates: Candidate[] = [];
   interviews: Interview[] = [];
@@ -145,6 +147,11 @@ export class InterestedCandidatesComponent implements OnInit {
   }
 
   toggleFavourite(candidate: Candidate, event: Event): void {
+    if (!this.auth.can('interestedCandidates', 'edit')) {
+      event.stopPropagation();
+      this.toast.warning('You do not have permission to edit interested candidates.');
+      return;
+    }
     event.stopPropagation();
     if (!candidate.id) return;
 
@@ -392,6 +399,10 @@ export class InterestedCandidatesComponent implements OnInit {
   }
 
   openEditModal(candidate: Candidate): void {
+    if (!this.auth.can('interestedCandidates', 'edit')) {
+      this.toast.warning('You do not have permission to edit candidates here.');
+      return;
+    }
     this.selectedCandidateForEdit = candidate;
     this.showFormModal = true;
   }
@@ -407,6 +418,10 @@ export class InterestedCandidatesComponent implements OnInit {
   }
 
   confirmDelete(candidate: Candidate): void {
+    if (!this.auth.can('interestedCandidates', 'edit')) {
+      this.toast.warning('You do not have permission to delete candidates here.');
+      return;
+    }
     this.candidateToDelete = candidate;
     this.showDeleteModal = true;
   }

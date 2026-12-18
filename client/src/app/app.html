@@ -1,2 +1,4 @@
-<app-notification-bell></app-notification-bell>
+@if (auth.isAuthenticated()) {
+  <app-notification-bell></app-notification-bell>
+}
 <router-outlet></router-outlet>

@@ -9,6 +9,7 @@ import { TodoItem } from '../../models/todo.model';
 import { InterviewService } from '../../services/interview.service';
 import { TodoService } from '../../services/todo.service';
 import { ToastService } from '../../services/toast.service';
+import { AuthService } from '../../services/auth.service';
 
 export interface CalendarDay {
   date: Date;
@@ -28,6 +29,7 @@ export interface CalendarDay {
 export class InterviewListComponent implements OnInit {
   private readonly interviewService = inject(InterviewService);
   readonly todoService = inject(TodoService);
+  readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly cdr = inject(ChangeDetectorRef);
@@ -309,6 +311,10 @@ export class InterviewListComponent implements OnInit {
   }
 
   saveQuickSchedule(): void {
+    if (!this.auth.can('interviews', 'add')) {
+      this.toast.warning('You do not have permission to schedule interviews.');
+      return;
+    }
     if (!this.quickCandidateName.trim() || !this.quickCandidateEmail.trim()) {
       this.toast.error('Please enter candidate name and email.');
       return;
@@ -350,6 +356,11 @@ export class InterviewListComponent implements OnInit {
   }
 
   openReschedule(interview: Interview, event?: MouseEvent): void {
+    if (!this.auth.can('interviews', 'edit')) {
+      if (event) event.stopPropagation();
+      this.toast.warning('You do not have permission to reschedule interviews.');
+      return;
+    }
     if (event) event.stopPropagation();
     this.editingInterview = interview;
     this.rescheduleDate = interview.interviewDate;
@@ -379,6 +390,10 @@ export class InterviewListComponent implements OnInit {
   }
 
   markStatus(interview: Interview, status: InterviewStatus): void {
+    if (!this.auth.can('interviews', 'edit')) {
+      this.toast.warning('You do not have permission to edit interviews.');
+      return;
+    }
     if (!interview.id) return;
     this.interviewService.updateInterview(interview.id, { status }).subscribe({
       next: () => {
@@ -397,6 +412,11 @@ export class InterviewListComponent implements OnInit {
   }
 
   confirmDelete(interview: Interview, event?: MouseEvent): void {
+    if (!this.auth.can('interviews', 'edit')) {
+      if (event) event.stopPropagation();
+      this.toast.warning('You do not have permission to delete interviews.');
+      return;
+    }
     if (event) event.stopPropagation();
     this.interviewToDelete = interview;
     this.showDeleteModal = true;

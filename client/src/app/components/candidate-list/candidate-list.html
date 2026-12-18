@@ -61,10 +61,16 @@
         }
       </div>
 
-      <button type="button" class="btn btn-primary" (click)="openAddModal()">
-        <i class="bi bi-person-plus-fill"></i>
-        <span>Add Candidate</span>
-      </button>
+      @if (auth.can('candidates', 'add')) {
+        <button type="button" class="btn btn-outline-primary btn-sm btn-export" (click)="openImportModal()">
+          <i class="bi bi-file-earmark-arrow-up-fill"></i>
+          <span>Import Excel</span>
+        </button>
+        <button type="button" class="btn btn-primary" (click)="openAddModal()">
+          <i class="bi bi-person-plus-fill"></i>
+          <span>Add Candidate</span>
+        </button>
+      }
     </div>
   </header>
 
@@ -90,9 +96,14 @@
             <i class="bi bi-calendar-check"></i> Today
           </button>
         }
-        <a routerLink="/data-history" class="btn-month-action">
-          <i class="bi bi-folder2-open"></i> Data History
-        </a>
+        @if (auth.can('dataHistory', 'view')) {
+          <a routerLink="/data-history" class="btn-month-action">
+            <i class="bi bi-folder2-open"></i> Data History
+          </a>
+        }
+        <button type="button" class="btn-month-action export-all-btn" (click)="openExportAllModal()">
+          <i class="bi bi-cloud-download-fill"></i> Export All
+        </button>
       </div>
     </section>
 
@@ -297,6 +308,18 @@
               }
             </select>
           </div>
+
+          @if (auth.isAdmin()) {
+            <div class="filter-panel-field">
+              <label class="filter-label" for="candidateAddedByFilter"><i class="bi bi-person-badge"></i> Added By</label>
+              <select id="candidateAddedByFilter" class="form-select select-compact" [(ngModel)]="draftAddedBy">
+                <option value="ALL">All Employees</option>
+                @for (emp of employees; track emp.id) {
+                  <option [value]="emp.id + ''">{{ emp.name }}</option>
+                }
+              </select>
+            </div>
+          }
         </div>
 
         <div class="filter-panel-actions">
@@ -326,21 +349,23 @@
         </div>
         <h3>No Candidates Found</h3>
         <p>
-          @if (searchQuery || selectedStatus !== 'ALL' || selectedRole !== 'ALL' || selectedSource !== 'ALL' || startDate || endDate) {
+          @if (searchQuery || selectedStatus !== 'ALL' || selectedRole !== 'ALL' || selectedSource !== 'ALL' || selectedAddedBy !== 'ALL' || startDate || endDate) {
             No candidates matched your filter criteria. Try modifying or clearing your role/source/date/search filters.
           } @else {
             Your candidate pipeline is currently empty. Start by adding your first applicant!
           }
         </p>
         <div class="empty-actions">
-          @if (searchQuery || selectedStatus !== 'ALL' || selectedRole !== 'ALL' || selectedSource !== 'ALL' || startDate || endDate) {
+          @if (searchQuery || selectedStatus !== 'ALL' || selectedRole !== 'ALL' || selectedSource !== 'ALL' || selectedAddedBy !== 'ALL' || startDate || endDate) {
             <button type="button" class="btn btn-secondary" (click)="searchQuery = ''; selectedStatus = 'ALL'; clearAllFilters()">
               <i class="bi bi-x-circle"></i> Clear Filters
             </button>
           }
-          <button type="button" class="btn btn-primary" (click)="openAddModal()">
-            <i class="bi bi-person-plus-fill"></i> Add Candidate
-          </button>
+          @if (auth.can('candidates', 'add')) {
+            <button type="button" class="btn btn-primary" (click)="openAddModal()">
+              <i class="bi bi-person-plus-fill"></i> Add Candidate
+            </button>
+          }
         </div>
       </div>
     }
@@ -358,10 +383,12 @@
               <th>Role</th>
               <th>Source</th>
               <th>Experience</th>
+              <th>Age</th>
               <th>Qualification</th>
               <th>Contact</th>
               <th>Key Skills</th>
               <th>Pipeline Status</th>
+              <th>Remarks</th>
               <th>Interview Schedule</th>
               <th class="th-sortable" (click)="toggleDateSort()" title="Click to sort by Date Created">
                 <div class="th-sort-wrap">
@@ -369,6 +396,7 @@
                   <i class="bi" [ngClass]="selectedSort === 'newest' ? 'bi-sort-down text-primary' : (selectedSort === 'oldest' ? 'bi-sort-up text-primary' : 'bi-arrow-down-up text-muted')"></i>
                 </div>
               </th>
+              <th>Added By</th>
               <th>Resume</th>
               <th class="text-right">Actions</th>
             </tr>
@@ -424,6 +452,11 @@
                   </span>
                 </td>
 
+                <!-- Age -->
+                <td>
+                  <span class="cell-role">{{ candidate.age ?? '—' }}</span>
+                </td>
+
                 <!-- Qualification -->
                 <td>
                   <span class="cell-role">{{ candidate.qualification || '—' }}</span>
@@ -449,11 +482,6 @@
                           <span>{{ candidate.email }}</span>
                         </span>
                       }
-                    }
-                    @if (candidate.status === 'Interview') {
-                      <a routerLink="/whatsapp" [queryParams]="{ phone: candidate.phone }" class="contact-link" style="color:#16a34a" title="Open WhatsApp chat" (click)="$event.stopPropagation()">
-                        <i class="bi bi-whatsapp"></i> <span>WhatsApp</span>
-                      </a>
                     }
                     <a 
                       [href]="'tel:' + candidate.phone" 
@@ -485,12 +513,22 @@
                       class="status-select-badge"
                       [ngClass]="'status-' + candidate.status.toLowerCase()"
                       [ngModel]="candidate.status"
+                      [disabled]="!auth.can('candidates', 'edit')"
                       (ngModelChange)="updateCandidateStatus(candidate, $event)">
                       @for (st of allStatuses; track st) {
                         <option [value]="st">{{ st }}</option>
                       }
                     </select>
                   </div>
+                </td>
+
+                <!-- Recruiter Remarks & Interview Notes -->
+                <td>
+                  @if (candidate.remarks) {
+                    <div class="cell-remarks" [title]="candidate.remarks">{{ candidate.remarks }}</div>
+                  } @else {
+                    <span class="no-sched-text">—</span>
+                  }
                 </td>
 
                 <!-- Interview Schedule: Displayed next to Pipeline Status as requested -->
@@ -521,6 +559,14 @@
                   </div>
                 </td>
 
+                <!-- Added By Column -->
+                <td>
+                  <span class="badge badge-exp" title="Employee who added this candidate">
+                    <i class="bi bi-person-badge"></i>
+                    {{ candidate.createdByName || '—' }}
+                  </span>
+                </td>
+
                 <!-- Resume Column -->
                 <td (click)="$event.stopPropagation()">
                   @if (candidate.resumeData) {
@@ -540,13 +586,17 @@
                 <!-- Actions: ONLY DELETE BUTTON in Tomato Color -->
                 <td class="text-right" (click)="$event.stopPropagation()">
                   <div class="cell-actions">
-                    <button 
-                      type="button" 
-                      class="btn-icon danger btn-tomato" 
-                      (click)="confirmDelete(candidate, $event)" 
-                      title="Delete Candidate">
-                      <i class="bi bi-trash3-fill"></i>
-                    </button>
+                    @if (auth.can('candidates', 'edit')) {
+                      <button 
+                        type="button" 
+                        class="btn-icon danger btn-tomato" 
+                        (click)="confirmDelete(candidate, $event)" 
+                        title="Delete Candidate">
+                        <i class="bi bi-trash3-fill"></i>
+                      </button>
+                    } @else {
+                      <span class="no-sched-text">—</span>
+                    }
                   </div>
                 </td>
 
@@ -583,9 +633,11 @@
                   [attr.aria-pressed]="!!candidate.isFavourite">
                   <i class="bi" [ngClass]="candidate.isFavourite ? 'bi-heart-fill' : 'bi-heart'"></i>
                 </button>
-                <button type="button" class="btn-icon danger btn-tomato" (click)="confirmDelete(candidate, $event)" title="Delete Candidate">
-                  <i class="bi bi-trash3-fill"></i>
-                </button>
+                @if (auth.can('candidates', 'edit')) {
+                  <button type="button" class="btn-icon danger btn-tomato" (click)="confirmDelete(candidate, $event)" title="Delete Candidate">
+                    <i class="bi bi-trash3-fill"></i>
+                  </button>
+                }
               </div>
             </div>
 
@@ -593,6 +645,11 @@
               <span class="badge badge-exp">
                 <i class="bi bi-clock-history"></i> {{ candidate.experience }} yrs experience
               </span>
+              @if (candidate.age) {
+                <span class="badge badge-exp">
+                  <i class="bi bi-person"></i> Age {{ candidate.age }}
+                </span>
+              }
               @if (candidate.source) {
                 <span class="source-pill">
                   <i class="bi bi-globe2"></i> {{ candidate.source }}
@@ -604,6 +661,7 @@
                   class="status-select-badge"
                   [ngClass]="'status-' + candidate.status.toLowerCase()"
                   [ngModel]="candidate.status"
+                  [disabled]="!auth.can('candidates', 'edit')"
                   (ngModelChange)="updateCandidateStatus(candidate, $event)">
                   @for (st of allStatuses; track st) {
                     <option [value]="st">{{ st }}</option>
@@ -636,11 +694,6 @@
                   </span>
                 }
               }
-              @if (candidate.status === 'Interview') {
-                <a routerLink="/whatsapp" [queryParams]="{ phone: candidate.phone }" class="contact-link" style="color:#16a34a" title="Open WhatsApp chat" (click)="$event.stopPropagation()">
-                  <i class="bi bi-whatsapp"></i> WhatsApp
-                </a>
-              }
               <a [href]="'tel:' + candidate.phone" class="contact-link" (click)="$event.stopPropagation()">
                 <i class="bi bi-telephone"></i> {{ candidate.phone }}
               </a>
@@ -662,6 +715,9 @@
             <div class="card-footer">
               <span class="card-date" title="Candidate Created Date">
                 <i class="bi bi-calendar3"></i> Created: {{ candidate.createdAt | date:'dd MMM yyyy, hh:mm a' }}
+                @if (candidate.createdByName) {
+                  <span> • <i class="bi bi-person-badge"></i> {{ candidate.createdByName }}</span>
+                }
               </span>
               <div class="card-footer-btns">
                 @if (candidate.resumeData) {
@@ -669,9 +725,11 @@
                     <i class="bi bi-file-earmark-pdf-fill"></i> Resume
                   </button>
                 }
-                <button type="button" class="btn btn-sm btn-outline-primary" (click)="openEditModal(candidate, $event)">
-                  <i class="bi bi-pencil"></i> Edit
-                </button>
+                @if (auth.can('candidates', 'edit')) {
+                  <button type="button" class="btn btn-sm btn-outline-primary" (click)="openEditModal(candidate, $event)">
+                    <i class="bi bi-pencil"></i> Edit
+                  </button>
+                }
               </div>
             </div>
 
@@ -763,6 +821,184 @@
       (close)="showScheduleModal = false"
       (scheduled)="onInterviewScheduled($event)">
     </app-schedule-interview-modal>
+  }
+
+  <!-- Import Candidates Excel Modal -->
+  @if (showImportModal) {
+    <div class="modal-backdrop">
+      <div class="modal-container import-dialog" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div class="modal-title">
+            <i class="bi bi-file-earmark-excel-fill text-success"></i>
+            <span>Import Candidates from Excel</span>
+          </div>
+          <button type="button" class="modal-close-btn" (click)="closeImportModal()" aria-label="Close" title="Close modal">
+            ✕
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <div class="import-actions-row">
+            <input #candImportFile type="file" accept=".xlsx,.csv" style="display: none;" (change)="onImportFileSelected($event)" />
+            <button type="button" class="btn btn-primary btn-sm" (click)="candImportFile.click()">
+              <i class="bi bi-upload"></i> Choose Excel / CSV File
+            </button>
+            @if (importFileName) {
+              <span class="import-file-pill"><i class="bi bi-file-earmark-spreadsheet"></i> {{ importFileName }}</span>
+            }
+          </div>
+
+          @if (importParseError) {
+            <div class="import-alert error">{{ importParseError }}</div>
+          }
+
+          @if (importResult) {
+            <div class="import-alert" [class.success]="importResult.skippedCount === 0" [class.warn]="importResult.skippedCount > 0">
+              <strong>Import complete:</strong> {{ importResult.importedCount }} imported, {{ importResult.skippedCount }} skipped.
+              @if (importResult.errors.length > 0) {
+                <ul class="import-err-list">
+                  @for (err of importResult.errors; track err) {
+                    <li>{{ err }}</li>
+                  }
+                </ul>
+              }
+            </div>
+          }
+
+          @if (importRows.length > 0) {
+            <div class="import-preview-title">
+              Preview ({{ importRows.length }} {{ importRows.length === 1 ? 'row' : 'rows' }} ready — showing first {{ importRows.length > 5 ? 5 : importRows.length }})
+            </div>
+            <div class="import-preview-wrap">
+              <table class="import-preview-table">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Role</th>
+                    <th>Phone</th>
+                    <th>Skills</th>
+                    <th>Exp</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (r of importRows.slice(0, 5); track $index) {
+                    <tr>
+                      <td>{{ r.fullName || '—' }}</td>
+                      <td>{{ r.jobPosition || '—' }}</td>
+                      <td>{{ r.phone || '—' }}</td>
+                      <td>{{ r.skills || '—' }}</td>
+                      <td>{{ r.experience ?? 0 }} yrs</td>
+                      <td>{{ r.status || 'Applied' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-tomato" (click)="closeImportModal()" [disabled]="isImporting">
+            {{ importResult ? 'Close' : 'Cancel' }}
+          </button>
+          <button type="button" class="btn btn-primary" (click)="runImport()" [disabled]="importRows.length === 0 || isImporting || !!importResult">
+            @if (isImporting) {
+              Importing...
+            } @else {
+              <i class="bi bi-check2-circle"></i> Import {{ importRows.length }} {{ importRows.length === 1 ? 'Candidate' : 'Candidates' }}
+            }
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Export All Modal (Date Range, All Records without Pagination) -->
+  @if (showExportAllModal) {
+    <div class="modal-backdrop">
+      <div class="modal-container export-all-dialog" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div class="modal-title">
+            <i class="bi bi-cloud-download-fill text-primary"></i>
+            <span>Export All Candidates</span>
+          </div>
+          <button type="button" class="modal-close-btn" (click)="closeExportAllModal()" aria-label="Close" title="Close modal">
+            ✕
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <p class="export-all-desc">
+            Export <strong>all</strong> matching candidates across the selected date range (not limited by page size). Defaults from your very first candidate entry to today.
+          </p>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label" for="exportAllFrom">From Date</label>
+              <input
+                id="exportAllFrom"
+                type="date"
+                class="form-control"
+                [(ngModel)]="exportAllFromDate"
+                (ngModelChange)="onExportAllDateChange()"
+                [max]="exportAllToDate || undefined"
+              />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="exportAllTo">To Date</label>
+              <input
+                id="exportAllTo"
+                type="date"
+                class="form-control"
+                [(ngModel)]="exportAllToDate"
+                (ngModelChange)="onExportAllDateChange()"
+                [min]="exportAllFromDate || undefined"
+              />
+            </div>
+          </div>
+
+          <div class="export-all-count-bar">
+            <div class="export-all-count-text">
+              <i class="bi bi-people-fill"></i>
+              @if (isLoadingExportAllCount) {
+                <span>Counting matching candidates...</span>
+              } @else if (exportAllCount !== null) {
+                <span><strong>{{ exportAllCount }}</strong> {{ exportAllCount === 1 ? 'candidate' : 'candidates' }} will be exported</span>
+              } @else {
+                <span>Select a date range to export</span>
+              }
+            </div>
+            <button type="button" class="btn-reset-range" (click)="resetExportAllDates()">
+              <i class="bi bi-arrow-counterclockwise"></i> All Time
+            </button>
+          </div>
+        </div>
+
+        <div class="modal-footer export-all-footer">
+          <button type="button" class="btn btn-tomato" (click)="closeExportAllModal()" [disabled]="isExportingAll">
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="btn btn-excel"
+            (click)="runExportAll('excel')"
+            [disabled]="isExportingAll || exportAllCount === 0">
+            <i class="bi bi-file-earmark-excel-fill"></i>
+            <span>{{ isExportingAll ? 'Exporting...' : 'Export Excel' }}</span>
+          </button>
+          <button
+            type="button"
+            class="btn btn-pdf"
+            (click)="runExportAll('pdf')"
+            [disabled]="isExportingAll || exportAllCount === 0">
+            <i class="bi bi-file-earmark-pdf-fill"></i>
+            <span>{{ isExportingAll ? 'Exporting...' : 'Export PDF' }}</span>
+          </button>
+        </div>
+      </div>
+    </div>
   }
 
   <!-- Delete Confirmation Modal (Tomato Color) -->

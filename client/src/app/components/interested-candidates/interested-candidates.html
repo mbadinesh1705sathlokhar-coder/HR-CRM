@@ -323,13 +323,11 @@
                         <div class="phone-row">
                           @if (c.phone) {
                             <a
-                              [routerLink]="['/whatsapp']"
-                              [queryParams]="{ phone: c.phone }"
+                              [href]="'tel:' + c.phone"
                               class="phone-wa-link"
-                              title="Open in WhatsApp">
+                              title="Call Candidate">
                               <i class="bi bi-telephone"></i>
                               <span>{{ c.phone }}</span>
-                              <i class="bi bi-whatsapp wa-mini-link"></i>
                             </a>
                           } @else {
                             <i class="bi bi-telephone"></i>

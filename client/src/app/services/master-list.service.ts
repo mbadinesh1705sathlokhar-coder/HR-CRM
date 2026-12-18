@@ -2,11 +2,14 @@ import { Injectable, signal } from '@angular/core';
 
 const POSITIONS_KEY = 'sathlokhar_master_positions';
 const SKILLS_KEY = 'sathlokhar_master_skills';
+const ROLE_SKILLS_KEY = 'sathlokhar_master_role_skills';
 const STATUSES_KEY = 'sathlokhar_master_statuses';
 const QUALIFICATIONS_KEY = 'sathlokhar_master_qualifications';
 const SOURCES_KEY = 'sathlokhar_master_sources';
 const REPORT_DESCRIPTIONS_KEY = 'sathlokhar_master_report_descriptions';
 const VOICE_COMMANDS_KEY = 'sathlokhar_master_voice_commands';
+const EMPLOYEE_ROLES_KEY = 'sathlokhar_master_employee_roles';
+const RESPONSIBILITIES_KEY = 'sathlokhar_master_responsibilities';
 
 export interface VoiceCommandPreset {
   command: string;
@@ -49,8 +52,9 @@ const DEFAULT_SOURCES: string[] = [
 ];
 
 const DEFAULT_POSITIONS: string[] = [
-  'Telecaller',
+  'Electrician',
   'Site Engineer',
+  'Telecaller',
   'Developer',
   'Full Stack Engineer',
   'DevOps Engineer',
@@ -59,6 +63,19 @@ const DEFAULT_POSITIONS: string[] = [
   'Sales Executive',
   'Purchase'
 ];
+
+const DEFAULT_ROLE_SKILLS: Record<string, string[]> = {
+  'Electrician': ['Technician', 'Maintenance', 'House Wiring', 'Commercial Sites'],
+  'Site Engineer': ['Collection', 'Civil', 'Sales', 'Supervisor'],
+  'Telecaller': ['Communication', 'Cold Calling', 'Lead Generation', 'Follow-up', 'CRM'],
+  'Developer': ['JavaScript', 'TypeScript', 'Angular', 'Node.js', 'REST APIs', 'MySQL', 'Git'],
+  'Full Stack Engineer': ['Angular', 'Node.js', 'Express', 'MySQL', 'MongoDB', 'Docker', 'Git'],
+  'DevOps Engineer': ['Docker', 'CI/CD', 'Linux', 'Git', 'Cloud'],
+  'UI/UX Designer': ['Figma', 'Wireframing', 'Prototyping', 'HTML/CSS'],
+  'HR Specialist': ['Recruitment', 'Screening', 'Onboarding', 'Communication'],
+  'Sales Executive': ['Negotiation', 'B2B Sales', 'Client Management', 'Follow-up', 'Communication'],
+  'Purchase': ['Vendor Management', 'Negotiation', 'Procurement', 'Inventory']
+};
 
 const DEFAULT_SKILLS: string[] = [
   'Angular',
@@ -84,6 +101,25 @@ const DEFAULT_STATUSES: string[] = [
   'Rejected'
 ];
 
+const DEFAULT_EMPLOYEE_ROLES: string[] = [
+  'Admin',
+  'HR Manager',
+  'Senior Recruiter',
+  'HR Recruiter',
+  'Team Lead',
+  'Coordinator'
+];
+
+const DEFAULT_RESPONSIBILITIES: string[] = [
+  'HR & Administration',
+  'Recruitment & Hiring',
+  'Screening & Sourcing',
+  'Interview Coordination',
+  'Onboarding',
+  'Employee Relations',
+  'Reporting & Analytics'
+];
+
 @Injectable({
   providedIn: 'root'
 })
@@ -93,6 +129,9 @@ export class MasterListService {
 
   private readonly _skills = signal<string[]>(this.loadStored(SKILLS_KEY, DEFAULT_SKILLS));
   readonly skills = this._skills.asReadonly();
+
+  private readonly _roleSkills = signal<Record<string, string[]>>(this.loadStoredRoleSkills());
+  readonly roleSkills = this._roleSkills.asReadonly();
 
   private readonly _statuses = signal<string[]>(this.loadStored(STATUSES_KEY, DEFAULT_STATUSES));
   readonly statuses = this._statuses.asReadonly();
@@ -108,6 +147,12 @@ export class MasterListService {
 
   private readonly _voiceCommands = signal<VoiceCommandPreset[]>(this.loadStoredVoiceCommands());
   readonly voiceCommands = this._voiceCommands.asReadonly();
+
+  private readonly _employeeRoles = signal<string[]>(this.loadStored(EMPLOYEE_ROLES_KEY, DEFAULT_EMPLOYEE_ROLES));
+  readonly employeeRoles = this._employeeRoles.asReadonly();
+
+  private readonly _responsibilities = signal<string[]>(this.loadStored(RESPONSIBILITIES_KEY, DEFAULT_RESPONSIBILITIES));
+  readonly responsibilities = this._responsibilities.asReadonly();
 
   private loadStoredVoiceCommands(): VoiceCommandPreset[] {
     try {
@@ -152,6 +197,87 @@ export class MasterListService {
     return [...defaults];
   }
 
+  private loadStoredRoleSkills(): Record<string, string[]> {
+    const defaults: Record<string, string[]> = {};
+    for (const [k, v] of Object.entries(DEFAULT_ROLE_SKILLS)) {
+      defaults[k] = [...v];
+    }
+    try {
+      const stored = localStorage.getItem(ROLE_SKILLS_KEY);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          return { ...defaults, ...parsed };
+        }
+      }
+    } catch (e) {
+      console.warn('Error loading role skills', e);
+    }
+    return defaults;
+  }
+
+  private saveRoleSkills(data: Record<string, string[]>): void {
+    try {
+      localStorage.setItem(ROLE_SKILLS_KEY, JSON.stringify(data));
+    } catch (e) {
+      console.warn('Error saving role skills', e);
+    }
+  }
+
+  private findRoleSkillKey(role: string): string | undefined {
+    const target = (role || '').trim().toLowerCase();
+    if (!target) return undefined;
+    return Object.keys(this._roleSkills()).find(k => k.trim().toLowerCase() === target);
+  }
+
+  getSkillsForRole(role: string): string[] {
+    const key = this.findRoleSkillKey(role);
+    if (key) {
+      return this._roleSkills()[key] || [];
+    }
+    return [];
+  }
+
+  addSkillToRole(role: string, skill: string): boolean {
+    const cleanRole = (role || '').trim();
+    const cleanSkill = (skill || '').trim();
+    if (!cleanRole || !cleanSkill) return false;
+    const current = { ...this._roleSkills() };
+    const key = this.findRoleSkillKey(cleanRole) || cleanRole;
+    const list = current[key] ? [...current[key]] : [];
+    if (list.some(s => s.toLowerCase() === cleanSkill.toLowerCase())) {
+      return false;
+    }
+    current[key] = [...list, cleanSkill];
+    this._roleSkills.set(current);
+    this.saveRoleSkills(current);
+    return true;
+  }
+
+  updateSkillInRole(role: string, oldSkill: string, newSkill: string): boolean {
+    const cleanSkill = (newSkill || '').trim();
+    const key = this.findRoleSkillKey(role);
+    if (!key || !cleanSkill) return false;
+    const current = { ...this._roleSkills() };
+    const list = [...(current[key] || [])];
+    const idx = list.findIndex(s => s.toLowerCase() === oldSkill.toLowerCase());
+    if (idx === -1) return false;
+    list[idx] = cleanSkill;
+    current[key] = list;
+    this._roleSkills.set(current);
+    this.saveRoleSkills(current);
+    return true;
+  }
+
+  deleteSkillFromRole(role: string, skill: string): void {
+    const key = this.findRoleSkillKey(role);
+    if (!key) return;
+    const current = { ...this._roleSkills() };
+    current[key] = (current[key] || []).filter(s => s.toLowerCase() !== skill.toLowerCase());
+    this._roleSkills.set(current);
+    this.saveRoleSkills(current);
+  }
+
   private save(key: string, data: string[]): void {
     try {
       localStorage.setItem(key, JSON.stringify(data));
@@ -188,6 +314,16 @@ export class MasterListService {
     updated[idx] = clean;
     this._positions.set(updated);
     this.save(POSITIONS_KEY, updated);
+
+    // Migrate role-specific skills if position was renamed
+    const oldKey = this.findRoleSkillKey(oldName);
+    if (oldKey && oldKey.toLowerCase() !== clean.toLowerCase()) {
+      const rs = { ...this._roleSkills() };
+      rs[clean] = rs[oldKey];
+      delete rs[oldKey];
+      this._roleSkills.set(rs);
+      this.saveRoleSkills(rs);
+    }
     return true;
   }
 
@@ -439,5 +575,79 @@ export class MasterListService {
     } catch (e) {
       console.warn('Error saving voice commands', e);
     }
+  }
+
+  // Employee Roles CRUD
+  getEmployeeRoles(): string[] {
+    return this._employeeRoles();
+  }
+
+  addEmployeeRole(name: string): boolean {
+    const clean = name.trim();
+    if (!clean) return false;
+    const current = this._employeeRoles();
+    if (current.some(r => r.toLowerCase() === clean.toLowerCase())) {
+      return false;
+    }
+    const updated = [...current, clean];
+    this._employeeRoles.set(updated);
+    this.save(EMPLOYEE_ROLES_KEY, updated);
+    return true;
+  }
+
+  updateEmployeeRole(oldName: string, newName: string): boolean {
+    const clean = newName.trim();
+    if (!clean) return false;
+    const current = this._employeeRoles();
+    const idx = current.findIndex(r => r.toLowerCase() === oldName.toLowerCase());
+    if (idx === -1) return false;
+    const updated = [...current];
+    updated[idx] = clean;
+    this._employeeRoles.set(updated);
+    this.save(EMPLOYEE_ROLES_KEY, updated);
+    return true;
+  }
+
+  deleteEmployeeRole(name: string): void {
+    const updated = this._employeeRoles().filter(r => r.toLowerCase() !== name.toLowerCase());
+    this._employeeRoles.set(updated);
+    this.save(EMPLOYEE_ROLES_KEY, updated);
+  }
+
+  // Responsibilities CRUD
+  getResponsibilities(): string[] {
+    return this._responsibilities();
+  }
+
+  addResponsibility(name: string): boolean {
+    const clean = name.trim();
+    if (!clean) return false;
+    const current = this._responsibilities();
+    if (current.some(r => r.toLowerCase() === clean.toLowerCase())) {
+      return false;
+    }
+    const updated = [...current, clean];
+    this._responsibilities.set(updated);
+    this.save(RESPONSIBILITIES_KEY, updated);
+    return true;
+  }
+
+  updateResponsibility(oldName: string, newName: string): boolean {
+    const clean = newName.trim();
+    if (!clean) return false;
+    const current = this._responsibilities();
+    const idx = current.findIndex(r => r.toLowerCase() === oldName.toLowerCase());
+    if (idx === -1) return false;
+    const updated = [...current];
+    updated[idx] = clean;
+    this._responsibilities.set(updated);
+    this.save(RESPONSIBILITIES_KEY, updated);
+    return true;
+  }
+
+  deleteResponsibility(name: string): void {
+    const updated = this._responsibilities().filter(r => r.toLowerCase() !== name.toLowerCase());
+    this._responsibilities.set(updated);
+    this.save(RESPONSIBILITIES_KEY, updated);
   }
 }

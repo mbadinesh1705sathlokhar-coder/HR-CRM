@@ -158,3 +158,119 @@
   display: flex;
   gap: 0.5rem;
 }
+
+/* Role-based Skills Multi-Select Dropdown */
+.skills-dropdown-wrap {
+  position: relative;
+}
+
+.skills-dropdown-trigger {
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.skills-dropdown-trigger .placeholder-text {
+  color: var(--text-subtle);
+}
+
+.skills-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+.skills-dropdown-list {
+  max-height: 190px;
+  overflow-y: auto;
+  padding: 0.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.skill-option-row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.42rem 0.6rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  color: var(--text-main);
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.skill-option-row:hover {
+  background: var(--bg-surface-hover);
+}
+
+.skill-option-row input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--primary-600);
+  cursor: pointer;
+}
+
+.skills-custom-add {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.5rem;
+  border-top: 1px solid var(--border-light);
+  background: var(--bg-surface);
+}
+
+.skills-custom-add .form-control {
+  padding: 0.35rem 0.6rem;
+  font-size: 0.8rem;
+}
+
+.skills-custom-add .btn-sm {
+  padding: 0.35rem 0.65rem;
+  font-size: 0.78rem;
+}
+
+.selected-skills-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+}
+
+.selected-skill-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.22rem 0.55rem;
+  border-radius: var(--radius-full);
+  background: var(--primary-50);
+  border: 1px solid var(--primary-200);
+  color: var(--primary-700);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.chip-remove-btn {
+  background: transparent;
+  border: none;
+  color: var(--primary-700);
+  font-size: 0.95rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 0.1rem;
+  font-weight: 800;
+}
+
+.chip-remove-btn:hover {
+  color: #dc2626;
+}

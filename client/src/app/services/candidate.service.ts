@@ -8,7 +8,8 @@ import {
   CandidateSingleResponse, 
   CandidateQueryParams,
   PipelineStats,
-  MonthlyHistoryResponse
+  MonthlyHistoryResponse,
+  CandidateDateRangeResponse
 } from '../models/candidate.model';
 import { environment } from '../../environments/environment';
 
@@ -53,6 +54,9 @@ export class CandidateService {
       if (params.source && params.source !== 'ALL') {
         httpParams = httpParams.set('source', params.source);
       }
+      if (params.createdById !== undefined && params.createdById !== 'ALL' && params.createdById !== '') {
+        httpParams = httpParams.set('createdById', String(params.createdById));
+      }
     }
 
     return this.http.get<CandidateListResponse>(this.baseUrl, { params: httpParams }).pipe(
@@ -68,6 +72,22 @@ export class CandidateService {
     return this.http.post<Candidate>(this.baseUrl, candidate);
   }
 
+  bulkImportCandidates(candidates: Partial<Candidate>[]): Observable<{
+    success: boolean;
+    importedCount: number;
+    skippedCount: number;
+    errors: string[];
+    data: Candidate[];
+  }> {
+    return this.http.post<{
+      success: boolean;
+      importedCount: number;
+      skippedCount: number;
+      errors: string[];
+      data: Candidate[];
+    }>(`${this.baseUrl}/bulk-import`, { candidates }).pipe(timeout(60000));
+  }
+
   updateCandidate(id: number, candidate: Partial<Candidate>): Observable<CandidateSingleResponse> {
     return this.http.put<CandidateSingleResponse>(`${this.baseUrl}/${id}`, candidate);
   }
@@ -76,7 +96,7 @@ export class CandidateService {
     return this.http.delete<{ success: boolean; message: string }>(`${this.baseUrl}/${id}`);
   }
 
-  getStats(startDate?: string, endDate?: string, jobPosition?: string, source?: string): Observable<{ success: boolean; data: PipelineStats }> {
+  getStats(startDate?: string, endDate?: string, jobPosition?: string, source?: string, createdById?: number | string): Observable<{ success: boolean; data: PipelineStats }> {
     let httpParams = new HttpParams();
     if (startDate) {
       httpParams = httpParams.set('startDate', startDate);
@@ -90,6 +110,9 @@ export class CandidateService {
     if (source && source !== 'ALL') {
       httpParams = httpParams.set('source', source);
     }
+    if (createdById !== undefined && createdById !== 'ALL' && createdById !== '') {
+      httpParams = httpParams.set('createdById', String(createdById));
+    }
     return this.http.get<{ success: boolean; data: PipelineStats }>(`${this.baseUrl}/stats`, { params: httpParams }).pipe(
       timeout(4000)
     );
@@ -98,6 +121,28 @@ export class CandidateService {
   getMonthlyHistory(): Observable<MonthlyHistoryResponse> {
     return this.http.get<MonthlyHistoryResponse>(`${this.baseUrl}/history`).pipe(
       timeout(4000)
+    );
+  }
+
+  getDateRange(): Observable<CandidateDateRangeResponse> {
+    return this.http.get<CandidateDateRangeResponse>(`${this.baseUrl}/date-range`).pipe(
+      timeout(6000)
+    );
+  }
+
+  exportCandidates(params: { startDate?: string; endDate?: string; sort?: 'newest' | 'oldest' }): Observable<{ success: boolean; totalCandidates: number; data: Candidate[] }> {
+    let httpParams = new HttpParams();
+    if (params.startDate) {
+      httpParams = httpParams.set('startDate', params.startDate);
+    }
+    if (params.endDate) {
+      httpParams = httpParams.set('endDate', params.endDate);
+    }
+    if (params.sort) {
+      httpParams = httpParams.set('sort', params.sort);
+    }
+    return this.http.get<{ success: boolean; totalCandidates: number; data: Candidate[] }>(`${this.baseUrl}/export`, { params: httpParams }).pipe(
+      timeout(30000)
     );
   }
 

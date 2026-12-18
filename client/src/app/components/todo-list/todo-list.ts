@@ -6,6 +6,7 @@ import { SidebarComponent } from '../sidebar/sidebar';
 import { ToastContainerComponent } from '../toast-container/toast-container';
 import { TodoService } from '../../services/todo.service';
 import { ToastService } from '../../services/toast.service';
+import { AuthService } from '../../services/auth.service';
 import { MasterListService } from '../../services/master-list.service';
 import { AlarmMode, TODO_STATUSES, TodoItem, TodoStatus } from '../../models/todo.model';
 
@@ -19,6 +20,7 @@ import { AlarmMode, TODO_STATUSES, TodoItem, TodoStatus } from '../../models/tod
 export class TodoListComponent implements OnInit {
   readonly todoService = inject(TodoService);
   readonly masterList = inject(MasterListService);
+  readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
 
@@ -149,6 +151,10 @@ export class TodoListComponent implements OnInit {
   }
 
   addTodo(): void {
+    if (!this.auth.can('todoList', 'add')) {
+      this.toast.warning('You do not have permission to add tasks.');
+      return;
+    }
     const desc = this.newDescription.trim();
     if (!desc) {
       this.toast.error('Please enter a task description.');
@@ -202,6 +208,10 @@ export class TodoListComponent implements OnInit {
   }
 
   startEdit(todo: TodoItem): void {
+    if (!this.auth.can('todoList', 'edit')) {
+      this.toast.warning('You do not have permission to edit tasks.');
+      return;
+    }
     this.editingId = todo.id ?? null;
     this.editDescription = todo.description;
     this.editStatus = todo.status;
@@ -251,6 +261,10 @@ export class TodoListComponent implements OnInit {
   }
 
   deleteTodo(todo: TodoItem): void {
+    if (!this.auth.can('todoList', 'edit')) {
+      this.toast.warning('You do not have permission to delete tasks.');
+      return;
+    }
     if (!todo.id) return;
     if (!confirm(`Delete "${todo.description}"?`)) return;
     this.todoService.deleteTodo(todo.id).subscribe({

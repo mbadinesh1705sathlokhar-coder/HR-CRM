@@ -34,91 +34,118 @@
   <nav class="sidebar-nav">
     <div class="nav-section-title">MAIN NAVIGATION</div>
 
-    <a 
-      routerLink="/candidates" 
-      routerLinkActive="active" 
-      [routerLinkActiveOptions]="{ exact: false }"
-      class="nav-item">
-      <i class="bi bi-person-lines-fill nav-icon"></i>
-      <span class="nav-text">Candidates</span>
-    </a>
+    @if (auth.can('candidates', 'view')) {
+      <a 
+        routerLink="/candidates" 
+        routerLinkActive="active" 
+        [routerLinkActiveOptions]="{ exact: false }"
+        class="nav-item">
+        <i class="bi bi-person-lines-fill nav-icon"></i>
+        <span class="nav-text">Candidates</span>
+      </a>
+    }
 
-    <a 
-      routerLink="/interested-candidates" 
-      routerLinkActive="active" 
-      class="nav-item">
-      <i class="bi bi-star-fill nav-icon interested-icon"></i>
-      <span class="nav-text">Interested Candidates</span>
-    </a>
+    @if (auth.can('interestedCandidates', 'view')) {
+      <a 
+        routerLink="/interested-candidates" 
+        routerLinkActive="active" 
+        class="nav-item">
+        <i class="bi bi-star-fill nav-icon interested-icon"></i>
+        <span class="nav-text">Interested Candidates</span>
+      </a>
+    }
 
-    <a 
-      routerLink="/data-history" 
-      routerLinkActive="active" 
-      class="nav-item">
-      <i class="bi bi-file-earmark-spreadsheet-fill nav-icon"></i>
-      <span class="nav-text">Data History</span>
-      <span class="nav-badge">Sheet</span>
-    </a>
+    @if (auth.can('dataHistory', 'view')) {
+      <a 
+        routerLink="/data-history" 
+        routerLinkActive="active" 
+        class="nav-item">
+        <i class="bi bi-file-earmark-spreadsheet-fill nav-icon"></i>
+        <span class="nav-text">Data History</span>
+        <span class="nav-badge">Sheet</span>
+      </a>
+    }
 
-    <a 
-      routerLink="/templates" 
-      routerLinkActive="active" 
-      class="nav-item">
-      <i class="bi bi-file-earmark-richtext-fill nav-icon"></i>
-      <span class="nav-text">Templates</span>
-      <span class="nav-badge">Email</span>
-    </a>
+    @if (auth.can('templates', 'view')) {
+      <a 
+        routerLink="/templates" 
+        routerLinkActive="active" 
+        class="nav-item">
+        <i class="bi bi-file-earmark-richtext-fill nav-icon"></i>
+        <span class="nav-text">Templates</span>
+        <span class="nav-badge">Email</span>
+      </a>
+    }
 
-    <a 
-      routerLink="/interviews" 
-      routerLinkActive="active" 
-      class="nav-item">
-      <i class="bi bi-calendar2-check-fill nav-icon"></i>
-      <span class="nav-text">Meets</span>
-      <span class="nav-badge-meet">Meet</span>
-    </a>
+    @if (auth.can('interviews', 'view')) {
+      <a 
+        routerLink="/interviews" 
+        routerLinkActive="active" 
+        class="nav-item">
+        <i class="bi bi-calendar2-check-fill nav-icon"></i>
+        <span class="nav-text">Meets</span>
+        <span class="nav-badge-meet">Meet</span>
+      </a>
+    }
 
-    <a 
-      routerLink="/add-list" 
-      routerLinkActive="active" 
-      class="nav-item">
-      <i class="bi bi-list-check nav-icon"></i>
-      <span class="nav-text">Add List</span>
-    </a>
+    @if (auth.can('addList', 'view')) {
+      <a 
+        routerLink="/add-list" 
+        routerLinkActive="active" 
+        class="nav-item">
+        <i class="bi bi-list-check nav-icon"></i>
+        <span class="nav-text">Add List</span>
+      </a>
+    }
 
-    <a 
-      routerLink="/report" 
-      routerLinkActive="active" 
-      class="nav-item">
-      <i class="bi bi-bar-chart-line-fill nav-icon"></i>
-      <span class="nav-text">Report</span>
-    </a>
+    @if (auth.can('report', 'view')) {
+      <a 
+        routerLink="/report" 
+        routerLinkActive="active" 
+        class="nav-item">
+        <i class="bi bi-bar-chart-line-fill nav-icon"></i>
+        <span class="nav-text">Report</span>
+      </a>
+    }
 
-    <a 
-      routerLink="/todo-list" 
-      routerLinkActive="active" 
-      class="nav-item">
-      <i class="bi bi-check2-square nav-icon todo-icon"></i>
-      <span class="nav-text">To-Do List</span>
-    </a>
+    @if (auth.can('todoList', 'view')) {
+      <a 
+        routerLink="/todo-list" 
+        routerLinkActive="active" 
+        class="nav-item">
+        <i class="bi bi-check2-square nav-icon todo-icon"></i>
+        <span class="nav-text">To-Do List</span>
+      </a>
+    }
 
-    <div class="nav-section-title">COMMUNICATION</div>
-
-    <a routerLink="/whatsapp" routerLinkActive="active" class="nav-item">
-      <i class="bi bi-whatsapp nav-icon whatsapp-icon"></i>
-      <span class="nav-text">WhatsApp</span>
-    </a>
+    @if (auth.can('employees', 'view')) {
+      <div class="nav-section-title">TEAM</div>
+      <a 
+        routerLink="/employees" 
+        routerLinkActive="active" 
+        class="nav-item">
+        <i class="bi bi-person-badge-fill nav-icon employees-icon"></i>
+        <span class="nav-text">Employees</span>
+      </a>
+    }
   </nav>
 
   <!-- Recruiter Profile Footer -->
   <div class="sidebar-footer">
     <div class="user-avatar">
-      <i class="bi bi-shield-lock-fill"></i>
+      @if (auth.user()?.profilePicture) {
+        <img [src]="auth.user()?.profilePicture" alt="Profile" class="user-avatar-img" />
+      } @else {
+        <i class="bi" [ngClass]="auth.isAdmin() ? 'bi-shield-lock-fill' : 'bi-person-fill'"></i>
+      }
     </div>
     <div class="user-meta">
-      <span class="user-title">HR Recruiter</span>
-      <span class="user-status"><span class="status-dot"></span> Online</span>
+      <span class="user-title" [title]="auth.user()?.username || ''">{{ auth.user()?.name || 'User' }}</span>
+      <span class="user-status"><span class="status-dot"></span> {{ auth.user()?.role || (auth.isAdmin() ? 'Admin' : 'Online') }}</span>
     </div>
+    <button type="button" class="logout-btn" (click)="logout()" title="Sign Out" aria-label="Sign Out">
+      <i class="bi bi-box-arrow-right"></i>
+    </button>
   </div>
 
 </aside>

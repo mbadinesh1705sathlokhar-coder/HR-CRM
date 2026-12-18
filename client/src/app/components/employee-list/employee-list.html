@@ -1,0 +1,488 @@
+<div class="crm-shell">
+  <app-sidebar></app-sidebar>
+
+  <div class="shell-content">
+    <header class="content-header">
+      <div class="header-left">
+        <h1 class="page-title">Employees</h1>
+        <p class="page-subtitle">Manage team members, roles, responsibilities, login credentials, experience, and sidebar access permissions.</p>
+      </div>
+      <div class="header-actions">
+        @if (auth.can('employees', 'add')) {
+          <button type="button" class="btn btn-secondary" (click)="openImportModal()">
+            <i class="bi bi-file-earmark-arrow-up-fill"></i>
+            <span>Import Excel</span>
+          </button>
+          <button type="button" class="btn btn-primary" (click)="openAddModal()">
+            <i class="bi bi-person-plus-fill"></i>
+            <span>Add Employee</span>
+          </button>
+        }
+      </div>
+    </header>
+
+    <main class="page-body">
+      <!-- Search Toolbar -->
+      <section class="toolbar-card">
+        <div class="search-box">
+          <i class="bi bi-search search-icon"></i>
+          <input
+            type="text"
+            class="search-input"
+            placeholder="Search by name, role, responsibility, username, email, or phone..."
+            [(ngModel)]="searchQuery"
+            (keyup.enter)="loadEmployees()"
+          />
+          @if (searchQuery) {
+            <button type="button" class="btn-clear-search" (click)="clearSearch()" title="Clear search">
+              <i class="bi bi-x-circle-fill"></i>
+            </button>
+          }
+          <button type="button" class="btn btn-sm btn-primary" (click)="loadEmployees()">Search</button>
+        </div>
+        <div class="count-pill">
+          <i class="bi bi-people-fill"></i>
+          <span>{{ employees.length }} {{ employees.length === 1 ? 'Employee' : 'Employees' }}</span>
+        </div>
+      </section>
+
+      @if (isLoading) {
+        <div class="state-box">
+          <div class="spinner-large"></div>
+          <p>Loading employees...</p>
+        </div>
+      } @else if (employees.length === 0) {
+        <div class="state-box">
+          <i class="bi bi-person-badge empty-icon"></i>
+          <h3>No Employees Found</h3>
+          <p>Add your first employee account to manage team access.</p>
+          @if (auth.can('employees', 'add')) {
+            <button type="button" class="btn btn-primary" (click)="openAddModal()">
+              <i class="bi bi-person-plus-fill"></i> Add Employee
+            </button>
+          }
+        </div>
+      } @else {
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Role</th>
+                <th>Responsibility</th>
+                <th>Access</th>
+                <th>Username</th>
+                <th>Password</th>
+                <th>Phone No.</th>
+                <th>Email Id</th>
+                <th>Experience</th>
+                <th class="text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (emp of employees; track emp.id) {
+                <tr
+                  class="employee-row"
+                  [class.clickable]="canEditEmployee(emp)"
+                  (click)="openEditModal(emp)"
+                  [title]="canEditEmployee(emp) ? 'Click to edit employee' : ''">
+                  <td>
+                    <div class="cell-name-wrap">
+                      <div class="cell-avatar" [class.is-admin]="emp.isAdmin">{{ getInitials(emp.name) }}</div>
+                      <div>
+                        <div class="cell-name">{{ emp.name }}</div>
+                        @if (isPrimaryAdmin(emp)) {
+                          <span class="badge-admin">Primary Admin</span>
+                        } @else if (emp.isAdmin) {
+                          <span class="badge-admin">Admin</span>
+                        }
+                      </div>
+                    </div>
+                  </td>
+                  <td>{{ emp.role || '—' }}</td>
+                  <td>{{ emp.responsibility || '—' }}</td>
+                  <td>
+                    @let summary = getAccessSummary(emp);
+                    <span
+                      class="access-pill"
+                      [class.full]="summary.isFull"
+                      [title]="summary.detail">
+                      <i class="bi" [ngClass]="summary.isFull ? 'bi-shield-check' : 'bi-key-fill'"></i>
+                      {{ summary.label }}
+                    </span>
+                  </td>
+                  <td class="mono-cell">{{ emp.username }}</td>
+                  <td class="pwd-cell">••••••••</td>
+                  <td>{{ emp.phone || '—' }}</td>
+                  <td>{{ emp.email || '—' }}</td>
+                  <td>
+                    @let exp = getExperience(emp);
+                    <div class="exp-cell" [title]="'Company: ' + exp.companyLabel + ' + Prior: ' + exp.priorLabel">
+                      <span class="badge badge-exp">
+                        <i class="bi bi-clock-history"></i> {{ exp.totalLabel }}
+                      </span>
+                      @if (emp.joiningDate) {
+                        <span class="exp-sub">Joined {{ emp.joiningDate | date:'dd MMM yyyy' }}</span>
+                      }
+                    </div>
+                  </td>
+                  <td class="text-right" (click)="$event.stopPropagation()">
+                    @if (canEditEmployee(emp) && !isPrimaryAdmin(emp) && !isSelf(emp)) {
+                      <button
+                        type="button"
+                        class="btn-icon danger btn-tomato"
+                        (click)="confirmDelete(emp, $event)"
+                        title="Delete Employee">
+                        <i class="bi bi-trash3-fill"></i>
+                      </button>
+                    } @else {
+                      <span class="muted-dash">—</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </main>
+  </div>
+</div>
+
+<!-- Add / Edit Employee Modal (Does NOT close on backdrop click; use top-right X) -->
+@if (showFormModal) {
+  <div class="modal-backdrop">
+    <div class="modal-container employee-modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-title">
+          <i class="bi" [ngClass]="isEditMode ? 'bi-pencil-square' : 'bi-person-plus-fill'"></i>
+          <span>{{ isEditMode ? 'Edit Employee' : 'Add Employee' }}</span>
+        </div>
+        <button type="button" class="modal-close-btn" (click)="closeFormModal()" aria-label="Close" title="Close">
+          ✕
+        </button>
+      </div>
+
+      <form class="modal-form" (ngSubmit)="saveEmployee()">
+        <div class="modal-body">
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Name <span class="required">*</span></label>
+              <input type="text" class="form-control" name="name" [(ngModel)]="form.name" placeholder="Full name" required />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Phone No.</label>
+              <input type="text" class="form-control" name="phone" [(ngModel)]="form.phone" placeholder="Phone number" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Role</label>
+              <select class="form-select" name="role" [(ngModel)]="form.role">
+                <option value="">-- Select Role --</option>
+                @for (r of roleOptions; track r) {
+                  <option [value]="r">{{ r }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Responsibility</label>
+              <select class="form-select" name="responsibility" [(ngModel)]="form.responsibility">
+                <option value="">-- Select Responsibility --</option>
+                @for (resp of responsibilityOptions; track resp) {
+                  <option [value]="resp">{{ resp }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Email Id</label>
+              <input type="email" class="form-control" name="email" [(ngModel)]="form.email" placeholder="name@company.com" />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Username <span class="required">*</span></label>
+              <input
+                type="text"
+                class="form-control"
+                name="username"
+                [(ngModel)]="form.username"
+                placeholder="Login username or email"
+                [disabled]="isEditingPrimaryAdmin"
+                required
+              />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">
+              Password
+              @if (!isEditMode) { <span class="required">*</span> }
+            </label>
+            <div class="pwd-input-wrap">
+              <input
+                [type]="showPassword ? 'text' : 'password'"
+                class="form-control"
+                name="password"
+                [(ngModel)]="form.password"
+                [placeholder]="isEditMode ? 'Leave blank to keep current password' : 'Enter password (min 4 characters)'"
+                [required]="!isEditMode"
+              />
+              <button type="button" class="pwd-toggle" (click)="showPassword = !showPassword" [title]="showPassword ? 'Hide' : 'Show'">
+                <i class="bi" [ngClass]="showPassword ? 'bi-eye-slash-fill' : 'bi-eye-fill'"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Experience Calculator -->
+          <div class="section-box">
+            <div class="section-box-title">
+              <i class="bi bi-clock-history"></i> Experience
+            </div>
+            <div class="grid-2">
+              <div class="form-group mb-0">
+                <label class="form-label">Joining Date</label>
+                <input type="date" class="form-control" name="joiningDate" [(ngModel)]="form.joiningDate" />
+              </div>
+              <div class="form-group mb-0">
+                <label class="form-label">Prior Experience (Years)</label>
+                <input
+                  type="number"
+                  class="form-control"
+                  name="priorExperience"
+                  [(ngModel)]="form.priorExperience"
+                  min="0"
+                  step="0.1"
+                  placeholder="e.g. 2.5"
+                />
+              </div>
+            </div>
+            <div class="exp-summary-bar">
+              <span>Company: <strong>{{ formExperience.companyLabel }}</strong></span>
+              <span class="exp-op">+</span>
+              <span>Prior: <strong>{{ formExperience.priorLabel }}</strong></span>
+              <span class="exp-op">=</span>
+              <span class="exp-total">Total: <strong>{{ formExperience.totalLabel }}</strong></span>
+            </div>
+          </div>
+
+          <!-- Access Permissions Matrix -->
+          <div class="section-box">
+            <div class="section-box-header">
+              <div class="section-box-title">
+                <i class="bi bi-shield-lock-fill"></i> Sidebar Access Permissions
+              </div>
+              @if (!isEditingPrimaryAdmin && !form.isAdmin) {
+                <div class="access-quick-btns">
+                  <button type="button" class="btn-mini" (click)="toggleAllAccess(true)">Select All</button>
+                  <button type="button" class="btn-mini" (click)="toggleAllAccess(false)">Clear All</button>
+                </div>
+              }
+            </div>
+
+            @if (auth.isAdmin() && !isEditingPrimaryAdmin) {
+              <label class="admin-check-row">
+                <input
+                  type="checkbox"
+                  name="isAdmin"
+                  [ngModel]="form.isAdmin"
+                  (ngModelChange)="onAdminToggle($event)"
+                />
+                <span>Grant full <strong>Admin</strong> access (all sections &amp; actions)</span>
+              </label>
+            }
+
+            <div class="access-table-wrap">
+              <table class="access-table">
+                <thead>
+                  <tr>
+                    <th>Sidebar Section</th>
+                    <th class="text-center">View</th>
+                    <th class="text-center">Add</th>
+                    <th class="text-center">Edit</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (s of sections; track s.key) {
+                    <tr>
+                      <td>
+                        <div class="access-section-label">
+                          <i class="bi" [ngClass]="s.icon"></i>
+                          <span>{{ s.label }}</span>
+                        </div>
+                      </td>
+                      <td class="text-center">
+                        <input
+                          type="checkbox"
+                          [name]="'perm_' + s.key + '_view'"
+                          [ngModel]="form.access[s.key].view"
+                          (ngModelChange)="onPermissionChange(s.key, 'view', $event)"
+                          [disabled]="isEditingPrimaryAdmin || form.isAdmin"
+                        />
+                      </td>
+                      <td class="text-center">
+                        <input
+                          type="checkbox"
+                          [name]="'perm_' + s.key + '_add'"
+                          [ngModel]="form.access[s.key].add"
+                          (ngModelChange)="onPermissionChange(s.key, 'add', $event)"
+                          [disabled]="isEditingPrimaryAdmin || form.isAdmin"
+                        />
+                      </td>
+                      <td class="text-center">
+                        <input
+                          type="checkbox"
+                          [name]="'perm_' + s.key + '_edit'"
+                          [ngModel]="form.access[s.key].edit"
+                          (ngModelChange)="onPermissionChange(s.key, 'edit', $event)"
+                          [disabled]="isEditingPrimaryAdmin || form.isAdmin"
+                        />
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-tomato" (click)="closeFormModal()" [disabled]="isSaving">Cancel</button>
+          <button type="submit" class="btn btn-primary" [disabled]="isSaving">
+            @if (isSaving) {
+              Saving...
+            } @else {
+              <i class="bi bi-check-lg"></i> {{ isEditMode ? 'Update Employee' : 'Save Employee' }}
+            }
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- Import Employees Excel Modal -->
+@if (showImportModal) {
+  <div class="modal-backdrop">
+    <div class="modal-container employee-modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-title">
+          <i class="bi bi-file-earmark-excel-fill text-success"></i>
+          <span>Import Employees from Excel</span>
+        </div>
+        <button type="button" class="modal-close-btn" (click)="closeImportModal()" aria-label="Close" title="Close">
+          ✕
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="import-actions-row">
+          <input #empImportFile type="file" accept=".xlsx,.csv" style="display: none;" (change)="onImportFileSelected($event)" />
+          <button type="button" class="btn btn-primary btn-sm" (click)="empImportFile.click()">
+            <i class="bi bi-upload"></i> Choose Excel / CSV File
+          </button>
+          @if (importFileName) {
+            <span class="import-file-pill"><i class="bi bi-file-earmark-spreadsheet"></i> {{ importFileName }}</span>
+          }
+        </div>
+
+        @if (importParseError) {
+          <div class="import-alert error">{{ importParseError }}</div>
+        }
+
+        @if (importResult) {
+          <div class="import-alert" [class.success]="importResult.skippedCount === 0" [class.warn]="importResult.skippedCount > 0">
+            <strong>Import complete:</strong> {{ importResult.importedCount }} imported, {{ importResult.skippedCount }} skipped.
+            @if (importResult.errors.length > 0) {
+              <ul class="import-err-list">
+                @for (err of importResult.errors; track err) {
+                  <li>{{ err }}</li>
+                }
+              </ul>
+            }
+          </div>
+        }
+
+        @if (importRows.length > 0) {
+          <div class="import-preview-title">
+            Preview ({{ importRows.length }} {{ importRows.length === 1 ? 'row' : 'rows' }} ready — showing first {{ importRows.length > 5 ? 5 : importRows.length }})
+          </div>
+          <div class="import-preview-wrap">
+            <table class="access-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Role</th>
+                  <th>Username</th>
+                  <th>Phone</th>
+                  <th>Joining Date</th>
+                  <th>Prior Exp</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (r of importRows.slice(0, 5); track $index) {
+                  <tr>
+                    <td>{{ r.name || '—' }}</td>
+                    <td>{{ r.role || '—' }}</td>
+                    <td>{{ r.username || '—' }}</td>
+                    <td>{{ r.phone || '—' }}</td>
+                    <td>{{ r.joiningDate || '—' }}</td>
+                    <td>{{ r.priorExperience ?? 0 }} yrs</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-tomato" (click)="closeImportModal()" [disabled]="isImporting">
+          {{ importResult ? 'Close' : 'Cancel' }}
+        </button>
+        <button type="button" class="btn btn-primary" (click)="runImport()" [disabled]="importRows.length === 0 || isImporting || !!importResult">
+          @if (isImporting) {
+            Importing...
+          } @else {
+            <i class="bi bi-check2-circle"></i> Import {{ importRows.length }} {{ importRows.length === 1 ? 'Employee' : 'Employees' }}
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Delete Confirmation Modal -->
+@if (showDeleteModal && employeeToDelete) {
+  <div class="modal-backdrop">
+    <div class="modal-container delete-dialog" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-title text-danger">
+          <i class="bi bi-exclamation-triangle-fill"></i> Delete Employee?
+        </div>
+        <button type="button" class="modal-close-btn" (click)="showDeleteModal = false" aria-label="Close" title="Close">
+          ✕
+        </button>
+      </div>
+      <div class="modal-body">
+        <p>
+          Are you sure you want to delete <strong>{{ employeeToDelete.name }}</strong> ({{ employeeToDelete.username }})?
+          They will immediately lose access to Sathlokhar HR CRM.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-tomato" (click)="showDeleteModal = false" [disabled]="isDeleting">Cancel</button>
+        <button type="button" class="btn btn-tomato" (click)="executeDelete()" [disabled]="isDeleting">
+          @if (isDeleting) { Deleting... } @else { <i class="bi bi-trash3-fill"></i> Confirm Delete }
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<app-toast-container></app-toast-container>

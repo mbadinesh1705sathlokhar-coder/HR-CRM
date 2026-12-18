@@ -63,6 +63,20 @@
           (click)="activeTab = 'voiceCommands'">
           <i class="bi bi-megaphone-fill"></i> Voice Commands ({{ masterList.voiceCommands().length }})
         </button>
+        <button 
+          type="button" 
+          class="tab-btn" 
+          [class.active]="activeTab === 'employeeRoles'" 
+          (click)="activeTab = 'employeeRoles'">
+          <i class="bi bi-person-badge-fill"></i> Roles ({{ masterList.employeeRoles().length }})
+        </button>
+        <button 
+          type="button" 
+          class="tab-btn" 
+          [class.active]="activeTab === 'responsibilities'" 
+          (click)="activeTab = 'responsibilities'">
+          <i class="bi bi-clipboard-check-fill"></i> Responsibilities ({{ masterList.responsibilities().length }})
+        </button>
       </div>
     </header>
 
@@ -167,14 +181,27 @@
       }
 
       <!-- ==========================================
-           TAB 2: Skills Master List
+           TAB 2: Skills Master List (Role-Based)
            ========================================== -->
       @if (activeTab === 'skills') {
         <section class="master-card">
           <div class="card-header-bar">
             <div>
-              <h2 class="section-title">Candidate Skills Master List</h2>
-              <p class="section-desc">Manage skills available for candidate profiles and screening assessments.</p>
+              <h2 class="section-title">Role-Based Candidate Skills Master List</h2>
+              <p class="section-desc">Select a <strong>Job Position / Role</strong> below to configure the skills dropdown shown when adding or editing a candidate for that role.</p>
+            </div>
+            <div style="min-width: 240px;">
+              <label class="form-label" for="skillRoleSelect" style="font-size: 0.75rem; margin-bottom: 0.25rem;">Role / Position</label>
+              <select
+                id="skillRoleSelect"
+                class="form-select"
+                [(ngModel)]="selectedSkillRole"
+                (ngModelChange)="onSkillRoleChange()">
+                @for (role of skillRoleOptions; track role) {
+                  <option [value]="role">{{ role }} ({{ masterList.getSkillsForRole(role).length }})</option>
+                }
+                <option value="__GENERAL__">General / Fallback Skills ({{ masterList.skills().length }})</option>
+              </select>
             </div>
           </div>
 
@@ -185,7 +212,7 @@
               <input
                 type="text"
                 class="form-control"
-                placeholder="Enter new skill (e.g. Purchase, Negotiation, React, MySQL)..."
+                [placeholder]="selectedSkillRole === '__GENERAL__' ? 'Enter new general skill...' : 'Enter new skill for ' + selectedSkillRole + ' (e.g. Technician, Maintenance, Civil)...'"
                 [(ngModel)]="newSkill"
                 (keyup.enter)="addSkill()"
               />
@@ -196,29 +223,35 @@
           </div>
 
           <!-- Skills Badges Grid -->
-          <div class="skills-grid-box">
-            @for (sk of masterList.skills(); track sk) {
-              <div class="skill-card">
-                @if (editingSkill === sk) {
-                  <div class="inline-edit-box">
-                    <input type="text" class="form-control input-sm" [(ngModel)]="editSkillValue" (keyup.enter)="saveEditSkill(sk)" autofocus />
-                    <button type="button" class="btn btn-sm btn-primary" (click)="saveEditSkill(sk)">Save</button>
-                    <button type="button" class="btn btn-sm btn-tomato" (click)="cancelEditSkill()">Cancel</button>
-                  </div>
-                } @else {
-                  <span class="skill-text">{{ sk }}</span>
-                  <div class="skill-actions">
-                    <button type="button" class="btn-icon-sub" (click)="startEditSkill(sk)" title="Edit">
-                      <i class="bi bi-pencil-fill"></i>
-                    </button>
-                    <button type="button" class="btn-icon-sub btn-tomato" (click)="deleteSkill(sk)" title="Delete">
-                      <i class="bi bi-trash3-fill"></i>
-                    </button>
-                  </div>
-                }
-              </div>
-            }
-          </div>
+          @if (activeRoleSkills.length === 0) {
+            <div style="padding: 2rem; text-align: center; color: var(--text-muted); font-size: 0.875rem;">
+              No skills configured yet for <strong>{{ selectedSkillRole }}</strong>. Add skills above to populate its dropdown in the Candidate form.
+            </div>
+          } @else {
+            <div class="skills-grid-box">
+              @for (sk of activeRoleSkills; track sk) {
+                <div class="skill-card">
+                  @if (editingSkill === sk) {
+                    <div class="inline-edit-box">
+                      <input type="text" class="form-control input-sm" [(ngModel)]="editSkillValue" (keyup.enter)="saveEditSkill(sk)" autofocus />
+                      <button type="button" class="btn btn-sm btn-primary" (click)="saveEditSkill(sk)">Save</button>
+                      <button type="button" class="btn btn-sm btn-tomato" (click)="cancelEditSkill()">Cancel</button>
+                    </div>
+                  } @else {
+                    <span class="skill-text">{{ sk }}</span>
+                    <div class="skill-actions">
+                      <button type="button" class="btn-icon-sub" (click)="startEditSkill(sk)" title="Edit">
+                        <i class="bi bi-pencil-fill"></i>
+                      </button>
+                      <button type="button" class="btn-icon-sub btn-tomato" (click)="deleteSkill(sk)" title="Delete">
+                        <i class="bi bi-trash3-fill"></i>
+                      </button>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          }
         </section>
       }
 
@@ -656,6 +689,160 @@
                         </div>
                       </td>
                     }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+
+      <!-- ==========================================
+           TAB 7: Employee Roles
+           ========================================== -->
+      @if (activeTab === 'employeeRoles') {
+        <section class="master-card">
+          <div class="card-header-bar">
+            <div>
+              <h2 class="section-title">Employee Role Master List</h2>
+              <p class="section-desc">These options populate the <strong>"Role"</strong> dropdown in the Employees form.</p>
+            </div>
+          </div>
+
+          @if (auth.can('addList', 'add')) {
+            <div class="add-bar">
+              <div class="input-wrap">
+                <i class="bi bi-person-badge input-icon"></i>
+                <input
+                  type="text"
+                  class="form-control"
+                  placeholder="Enter new role (e.g. HR Manager, Recruiter, Team Lead)..."
+                  [(ngModel)]="newEmployeeRole"
+                  (keyup.enter)="addEmployeeRole()"
+                />
+              </div>
+              <button type="button" class="btn btn-primary" (click)="addEmployeeRole()">
+                <i class="bi bi-plus-lg"></i> Add Role
+              </button>
+            </div>
+          }
+
+          <div class="items-table-wrap">
+            <table class="items-table">
+              <thead>
+                <tr>
+                  <th style="width: 60px;">#</th>
+                  <th>Role</th>
+                  <th style="width: 160px; text-align: right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (role of masterList.employeeRoles(); track role; let idx = $index) {
+                  <tr class="item-row">
+                    <td class="col-num">{{ idx + 1 }}</td>
+                    <td>
+                      @if (editingEmployeeRole === role) {
+                        <div class="inline-edit-box">
+                          <input type="text" class="form-control input-sm" [(ngModel)]="editEmployeeRoleValue" (keyup.enter)="saveEditEmployeeRole(role)" autofocus />
+                          <button type="button" class="btn btn-sm btn-primary" (click)="saveEditEmployeeRole(role)">Save</button>
+                          <button type="button" class="btn btn-sm btn-tomato" (click)="cancelEditEmployeeRole()">Cancel</button>
+                        </div>
+                      } @else {
+                        <div class="item-name-cell">
+                          <span class="item-title">{{ role }}</span>
+                          <span class="badge badge-pos">Active Option</span>
+                        </div>
+                      }
+                    </td>
+                    <td style="text-align: right;">
+                      <div class="row-actions">
+                        @if (editingEmployeeRole !== role && auth.can('addList', 'edit')) {
+                          <button type="button" class="btn-action edit" (click)="startEditEmployeeRole(role)" title="Edit Role">
+                            <i class="bi bi-pencil-fill"></i> Edit
+                          </button>
+                          <button type="button" class="btn-action btn-tomato" (click)="deleteEmployeeRole(role)" title="Delete Role">
+                            <i class="bi bi-trash3-fill"></i> Delete
+                          </button>
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+
+      <!-- ==========================================
+           TAB 8: Employee Responsibilities
+           ========================================== -->
+      @if (activeTab === 'responsibilities') {
+        <section class="master-card">
+          <div class="card-header-bar">
+            <div>
+              <h2 class="section-title">Responsibility Master List</h2>
+              <p class="section-desc">These options populate the <strong>"Responsibility"</strong> dropdown in the Employees form.</p>
+            </div>
+          </div>
+
+          @if (auth.can('addList', 'add')) {
+            <div class="add-bar">
+              <div class="input-wrap">
+                <i class="bi bi-clipboard-check input-icon"></i>
+                <input
+                  type="text"
+                  class="form-control"
+                  placeholder="Enter new responsibility (e.g. Recruitment & Hiring, Onboarding)..."
+                  [(ngModel)]="newResponsibility"
+                  (keyup.enter)="addResponsibility()"
+                />
+              </div>
+              <button type="button" class="btn btn-primary" (click)="addResponsibility()">
+                <i class="bi bi-plus-lg"></i> Add Responsibility
+              </button>
+            </div>
+          }
+
+          <div class="items-table-wrap">
+            <table class="items-table">
+              <thead>
+                <tr>
+                  <th style="width: 60px;">#</th>
+                  <th>Responsibility</th>
+                  <th style="width: 160px; text-align: right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (resp of masterList.responsibilities(); track resp; let idx = $index) {
+                  <tr class="item-row">
+                    <td class="col-num">{{ idx + 1 }}</td>
+                    <td>
+                      @if (editingResponsibility === resp) {
+                        <div class="inline-edit-box">
+                          <input type="text" class="form-control input-sm" [(ngModel)]="editResponsibilityValue" (keyup.enter)="saveEditResponsibility(resp)" autofocus />
+                          <button type="button" class="btn btn-sm btn-primary" (click)="saveEditResponsibility(resp)">Save</button>
+                          <button type="button" class="btn btn-sm btn-tomato" (click)="cancelEditResponsibility()">Cancel</button>
+                        </div>
+                      } @else {
+                        <div class="item-name-cell">
+                          <span class="item-title">{{ resp }}</span>
+                          <span class="badge badge-pos">Active Option</span>
+                        </div>
+                      }
+                    </td>
+                    <td style="text-align: right;">
+                      <div class="row-actions">
+                        @if (editingResponsibility !== resp && auth.can('addList', 'edit')) {
+                          <button type="button" class="btn-action edit" (click)="startEditResponsibility(resp)" title="Edit Responsibility">
+                            <i class="bi bi-pencil-fill"></i> Edit
+                          </button>
+                          <button type="button" class="btn-action btn-tomato" (click)="deleteResponsibility(resp)" title="Delete Responsibility">
+                            <i class="bi bi-trash3-fill"></i> Delete
+                          </button>
+                        }
+                      </div>
+                    </td>
                   </tr>
                 }
               </tbody>
