@@ -44,9 +44,6 @@ export class CandidateFormModalComponent implements OnInit {
 
   get positionOptions(): string[] {
     const set = new Set<string>(this.masterList.positions());
-    for (const k of Object.keys(this.masterList.roleSkills())) {
-      set.add(k);
-    }
     if (this.candidate?.jobPosition) {
       set.add(this.candidate.jobPosition);
     }
@@ -145,11 +142,7 @@ export class CandidateFormModalComponent implements OnInit {
   }
 
   private initForm(): void {
-    const defaultPosition = this.candidate?.jobPosition || this.masterList.getPositions()[0] || 'Developer';
-    // If the candidate position isn't in master list, register it
-    if (this.candidate?.jobPosition) {
-      this.masterList.addPosition(this.candidate.jobPosition);
-    }
+    const defaultPosition = this.candidate?.jobPosition || this.masterList.getPositions()[0] || '';
     if (this.candidate?.qualification) {
       this.masterList.addQualification(this.candidate.qualification);
     }

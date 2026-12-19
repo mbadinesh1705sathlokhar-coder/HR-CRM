@@ -30,7 +30,7 @@ export class MasterListComponent implements OnInit {
   editPositionValue = '';
 
   // Skill inputs & edit
-  selectedSkillRole = 'Electrician';
+  selectedSkillRole = '';
   newSkill = '';
   editingSkill: string | null = null;
   editSkillValue = '';
@@ -72,7 +72,9 @@ export class MasterListComponent implements OnInit {
   editingResponsibility: string | null = null;
   editResponsibilityValue = '';
 
-  ngOnInit(): void {}
+  ngOnInit(): void {
+    this.selectedSkillRole = this.masterList.getPositions()[0] || '__GENERAL__';
+  }
 
   private requireAdd(): boolean {
     if (!this.auth.can('addList', 'add')) {
@@ -139,17 +141,16 @@ export class MasterListComponent implements OnInit {
   deletePosition(pos: string): void {
     if (!this.requireEdit()) return;
     this.masterList.deletePosition(pos);
+    if (this.selectedSkillRole.toLowerCase() === pos.toLowerCase()) {
+      this.selectedSkillRole = this.masterList.getPositions()[0] || '__GENERAL__';
+    }
     this.toast.info(`Position "${pos}" removed from list.`);
     this.cdr.markForCheck();
   }
 
   // Skill actions (Role-based + General fallback)
   get skillRoleOptions(): string[] {
-    const set = new Set<string>(this.masterList.positions());
-    for (const k of Object.keys(this.masterList.roleSkills())) {
-      set.add(k);
-    }
-    return Array.from(set);
+    return this.masterList.positions();
   }
 
   get activeRoleSkills(): string[] {
